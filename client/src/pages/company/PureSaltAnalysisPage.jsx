@@ -1,0 +1,838 @@
+import React, { useState, useCallback, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../components/common/Toast';
+import api from '../../services/api';
+import {
+  PURE_SALT_LIMIT_VALIDATION_ENABLED,
+  getCellLimit,
+  validateCellValue,
+  validateFullDataset,
+} from '../../services/analysisValidation';
+import { StatusSaveButton, SaveStatusBanner } from '../../components/common/AnalysisStatusBanner';
+import {
+  getOperatingDateIST,
+  LockedDateDisplay,
+  RecordStatusBadge,
+} from '../../utils/co2AnalysisHelper';
+import ConfirmSaveModal from '../../components/common/ConfirmSaveModal';
+import {
+  ArrowLeft,
+  Calendar,
+  Save,
+  CheckCircle2,
+  AlertCircle,
+  ChevronRight,
+  FlaskConical,
+  Factory,
+  ShieldAlert,
+  Eye,
+  RefreshCw,
+  FileSpreadsheet,
+  Lock,
+} from 'lucide-react';
+
+// ─── Constants ────────────────────────────────────────────────────────────────
+
+const PARAMETERS = [
+  { key: 'nacl', label: 'NaCl %', unit: '%', colClass: 'min-w-[105px] border-r border-slate-800/50' },
+  { key: 'ca', label: 'Ca %', unit: '%', colClass: 'min-w-[105px] border-r border-slate-800/50' },
+  { key: 'mg', label: 'Mg %', unit: '%', colClass: 'min-w-[105px] border-r border-slate-800/50' },
+  { key: 'so4', label: 'SO₄ %', unit: '%', colClass: 'min-w-[105px] border-r border-slate-800/50' },
+  { key: 'ir', label: 'IR %', unit: '%', colClass: 'min-w-[105px] border-r border-slate-800/50' },
+  { key: 'h2o', label: 'H₂O %', unit: '%', colClass: 'min-w-[105px]' },
+];
+
+const ROWS = [
+  { key: 'rawSalt', label: 'RAW SALT', highlight: true, highlightType: 'raw' },
+  { key: 'shift1', label: 'I SHIFT', highlight: false, highlightType: 'shift1' },
+  { key: 'shift2', label: 'II SHIFT', highlight: false, highlightType: 'shift2' },
+  { key: 'shift3', label: 'III SHIFT', highlight: false, highlightType: 'shift3' },
+  { key: 'composition', label: 'COMPOSITION', highlight: true, highlightType: 'comp' },
+];
+
+const SHIFT_DISPLAY_NAMES = {
+  rawSalt: 'RAW SALT',
+  shift1: 'I SHIFT',
+  shift2: 'II SHIFT',
+  shift3: 'III SHIFT',
+  composition: 'COMPOSITION',
+};
+
+const buildEmptyData = () =>
+  Object.fromEntries(
+    ROWS.map((r) => [r.key, Object.fromEntries(PARAMETERS.map((p) => [p.key, '']))])
+  );
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+const isValidDecimal = (val) => val === '' || /^-?\d*\.?\d*$/.test(val);
+
+const getTodayAsiaKolkata = () => {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date());
+  const y = parts.find((p) => p.type === 'year')?.value;
+  const m = parts.find((p) => p.type === 'month')?.value;
+  const d = parts.find((p) => p.type === 'day')?.value;
+  return `${y}-${m}-${d}`;
+};
+
+const formatDateDisplay = (isoDate) => {
+  if (!isoDate) return '—';
+  try {
+    return new Date(isoDate + 'T00:00:00').toLocaleDateString('en-IN', {
+      weekday: 'short',
+      year: 'numeric',
+      month: 'short',
+      day: '2-digit',
+    });
+  } catch {
+    return isoDate;
+  }
+};
+
+// ─── Row style helpers (Vibrant, High-Contrast Industrial Palette) ──────────────
+
+const getRowStyles = (highlightType) => {
+  if (highlightType === 'raw') {
+    return {
+      row: 'bg-sky-50/90 hover:bg-sky-100/80 border-l-4 border-l-blue-600',
+      label: 'text-blue-950 font-extrabold tracking-tight',
+      badge: 'bg-blue-600 text-white font-extrabold shadow-2xs',
+      inputFocus: 'border-2 border-slate-300 bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-900 font-bold hover:border-slate-400',
+    };
+  }
+  if (highlightType === 'shift1') {
+    return {
+      row: 'bg-white hover:bg-blue-50/30 border-l-4 border-l-sky-500',
+      label: 'text-slate-900 font-bold tracking-tight',
+      badge: null,
+      inputFocus: 'border-2 border-slate-300 bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-900 font-bold hover:border-slate-400',
+    };
+  }
+  if (highlightType === 'shift2') {
+    return {
+      row: 'bg-blue-50/40 hover:bg-blue-100/50 border-l-4 border-l-indigo-500',
+      label: 'text-slate-900 font-bold tracking-tight',
+      badge: null,
+      inputFocus: 'border-2 border-slate-300 bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-900 font-bold hover:border-slate-400',
+    };
+  }
+  if (highlightType === 'shift3') {
+    return {
+      row: 'bg-white hover:bg-indigo-50/30 border-l-4 border-l-purple-500',
+      label: 'text-slate-900 font-bold tracking-tight',
+      badge: null,
+      inputFocus: 'border-2 border-slate-300 bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-900 font-bold hover:border-slate-400',
+    };
+  }
+  if (highlightType === 'comp') {
+    return {
+      row: 'bg-emerald-50/90 hover:bg-emerald-100/80 border-l-4 border-l-emerald-600',
+      label: 'text-emerald-950 font-extrabold tracking-tight',
+      badge: 'bg-emerald-600 text-white font-extrabold shadow-2xs',
+      inputFocus: 'border-2 border-emerald-300 bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-200 text-slate-900 font-bold hover:border-emerald-400',
+    };
+  }
+  return {
+    row: 'bg-white hover:bg-slate-50 border-l-4 border-l-transparent',
+    label: 'text-slate-800 font-semibold',
+    badge: null,
+    inputFocus: 'border-2 border-slate-300 bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-900 font-bold hover:border-slate-400',
+  };
+};
+
+// ─── Main Component ───────────────────────────────────────────────────────────
+
+const PureSaltAnalysisPage = ({ plantId = 'acl' }) => {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const { showToast } = useToast();
+
+  const isViewOnly = user?.role === 'user';
+  const basePath = isViewOnly ? '/portal' : '/admin/tfl';
+
+  // Shift display names mapping for header badges, modals, and toasts
+  const shiftDisplayNames = SHIFT_DISPLAY_NAMES;
+
+  // ── State (Date is locked strictly to Today's date in Asia/Kolkata) ──
+  const [date, setDate] = useState(() => getOperatingDateIST());
+  const [data, setData] = useState(buildEmptyData());
+  const [errors, setErrors] = useState({});
+  const [saving, setSaving] = useState(false);
+  const [saveSuccess, setSaveSuccess] = useState(false);
+  const [dateError, setDateError] = useState(false);
+  const [lockedShifts, setLockedShifts] = useState({});
+  const [editedFields, setEditedFields] = useState({});
+  const [originalData, setOriginalData] = useState(null);
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [confirmData, setConfirmData] = useState(null);
+
+  const getRowStatus = useCallback(
+    (key) => {
+      if (key === 'rawSalt') {
+        if (lockedShifts.rawSalt || lockedShifts.rawSaltLocked || lockedShifts.rawSaltSaved) return 'LOCKED';
+        return 'NEW';
+      }
+      if (key === 'composition') {
+        if (lockedShifts.composition || lockedShifts.compositionLocked || lockedShifts.compositionSaved) return 'LOCKED';
+        return 'NEW';
+      }
+      if (key === 'shift1') {
+        if (lockedShifts.shift1 || lockedShifts.shift1Locked || lockedShifts.shift2Saved || (lockedShifts.shift1Edits || 0) >= 1) return 'LOCKED';
+        if (lockedShifts.shift1Saved) return 'EDITABLE';
+        return 'OPEN';
+      }
+      if (key === 'shift2') {
+        if (!lockedShifts.shift1Saved) return 'WAITING';
+        if (lockedShifts.shift2 || lockedShifts.shift2Locked || lockedShifts.shift3Saved || (lockedShifts.shift2Edits || 0) >= 1) return 'LOCKED';
+        if (lockedShifts.shift2Saved) return 'EDITABLE';
+        return 'OPEN';
+      }
+      if (key === 'shift3') {
+        if (!lockedShifts.shift2Saved) return 'WAITING';
+        if (lockedShifts.shift3 || lockedShifts.shift3Locked || (lockedShifts.shift3Saved && (lockedShifts.shift3Edits || 0) >= 1)) return 'LOCKED';
+        if (lockedShifts.shift3Saved) return 'EDITABLE';
+        return 'OPEN';
+      }
+      return 'NEW';
+    },
+    [lockedShifts]
+  );
+
+  // EmailJS & Excel Reporting States
+  const [recipientEmail, setRecipientEmail] = useState(
+    user?.email || import.meta.env.VITE_DEFAULT_REPORT_RECIPIENT_EMAIL || ''
+  );
+  // 'idle' | 'saving' | 'generating' | 'emailing' | 'completed' | 'email_failed'
+  const [savePhase, setSavePhase] = useState('idle');
+  const [lastSavedRecord, setLastSavedRecord] = useState(null);
+  const [lastExcelData, setLastExcelData] = useState(null);
+  
+
+  // Fetch existing data when date changes
+  useEffect(() => {
+    if (!date) return;
+    
+    let active = true;
+    setData(buildEmptyData()); // Clear stale data immediately while loading
+
+    const fetchExistingData = async () => {
+      try {
+        const response = await api.get(`/pure-salt-analysis?date=${date}`);
+        if (!active) return; // Ignore response if date changed
+        
+        if (response.data && response.data.success && response.data.data) {
+          const records = Array.isArray(response.data.data) ? response.data.data : [response.data.data];
+          const record = records.find(r => r.date === date);
+          
+          if (record && record.rows) {
+            setData(record.rows);
+            setOriginalData(JSON.parse(JSON.stringify(record.rows)));
+            setLockedShifts(record.lockedShifts || {});
+            setEditedFields(record.editedFields || {});
+          } else if (record && record.data && !Array.isArray(record.data)) {
+            setData(record.data);
+            setOriginalData(JSON.parse(JSON.stringify(record.data)));
+            setLockedShifts(record.lockedShifts || {});
+            setEditedFields(record.editedFields || {});
+          } else if (record && Object.keys(record).length > 0 && !record.shifts && !record.readings && !record.rows && !record.data && !record.parameters) {
+            setData(record);
+            setOriginalData(JSON.parse(JSON.stringify(record)));
+            setLockedShifts(record.lockedShifts || {});
+            setEditedFields(record.editedFields || {});
+          } else {
+            setData(buildEmptyData());
+            setOriginalData(null);
+            setLockedShifts({});
+            setEditedFields({});
+          }
+        } else {
+          setData(buildEmptyData());
+          setOriginalData(null);
+          setLockedShifts({});
+          setEditedFields({});
+        }
+      } catch (err) {
+        if (!active) return;
+        console.warn('Could not fetch existing data', err);
+        setData(buildEmptyData());
+        setOriginalData(null);
+        setLockedShifts({});
+        setEditedFields({});
+      }
+    };
+    fetchExistingData();
+    
+    return () => {
+      active = false;
+    };
+  }, [date]);
+
+
+  // ── Real-time input change (Accepts exact values without limits/tolerances) ──
+  const handleChange = useCallback((rowKey, paramKey, value) => {
+    if (!isValidDecimal(value)) return;
+    if (lockedShifts[rowKey] || lockedShifts[`${rowKey}Locked`]) return; // Prevent edit if locked
+    if (rowKey === 'shift1' && (lockedShifts.shift2Saved || (lockedShifts.shift1Edits || 0) >= 1)) return;
+    if (rowKey === 'shift2' && (!lockedShifts.shift1Saved || lockedShifts.shift3Saved || (lockedShifts.shift2Edits || 0) >= 1)) return;
+    if (rowKey === 'shift3' && (!lockedShifts.shift2Saved || (lockedShifts.shift3Saved && (lockedShifts.shift3Edits || 0) >= 1))) return;
+
+    setData((prev) => ({
+      ...prev,
+      [rowKey]: { ...prev[rowKey], [paramKey]: value },
+    }));
+
+    // Clear global success on any edit
+    setSaveSuccess(false);
+    setSavePhase('idle');
+  }, [lockedShifts]);
+
+  const handleReset = () => {
+    setData(buildEmptyData());
+    setDate(getOperatingDateIST());
+    setErrors({});
+    setSaveSuccess(false);
+    setDateError(false);
+    setSavePhase('idle');
+    setLastSavedRecord(null);
+    setLastExcelData(null);
+    setLockedShifts({});
+    setEditedFields({});
+    setOriginalData(null);
+    showToast('Form cleared successfully.', 'info');
+  };
+
+  // ── Form validation before submission (respects PURE_SALT_LIMIT_VALIDATION_ENABLED) ──
+  const validate = () => {
+    if (!date) {
+      setDateError(true);
+      showToast('Please select an analysis date before saving.', 'error');
+      return false;
+    }
+    setDateError(false);
+
+    // Basic numeric check across all entered values
+    let hasFormatError = false;
+    Object.entries(data || {}).forEach(([rowKey, rowVals]) => {
+      Object.entries(rowVals || {}).forEach(([paramKey, val]) => {
+        if (val !== '' && val !== null && val !== undefined) {
+          const str = String(val).trim();
+          if (!/^-?\d*\.?\d+$/.test(str) || isNaN(parseFloat(str))) {
+            hasFormatError = true;
+          }
+        }
+      });
+    });
+
+    if (hasFormatError) {
+      showToast('Please ensure all entered parameter values are valid numbers.', 'error');
+      return false;
+    }
+
+    // Validate tolerance limits if enabled (flags out-of-limits without blocking DB save)
+    if (PURE_SALT_LIMIT_VALIDATION_ENABLED) {
+      const datasetValidation = validateFullDataset(data, plantId, 'pure-salt');
+      if (datasetValidation.hasFormatError) {
+        showToast('Please ensure all entered parameter values are valid numbers.', 'error');
+        return false;
+      }
+    }
+
+    return true;
+  };
+
+  // ── Retry Email Dispatch via backend if initial email failed ──
+  const handleRetryEmail = async () => {
+    if (!lastSavedRecord?._id) {
+      showToast('No saved report available to re-send.', 'error');
+      return;
+    }
+
+    setSaving(true);
+    setSavePhase('emailing');
+
+    try {
+      const retryRes = await api.post(`/pure-salt-analysis/${lastSavedRecord._id}/retry-email`, {
+        recipientEmail: recipientEmail.trim(),
+      });
+
+      if (retryRes.data?.success && retryRes.data?.emailSent) {
+        setSavePhase('completed');
+        setSaveSuccess(true);
+        showToast('Saved & Emailed Successfully ✓', 'success');
+
+        setTimeout(() => {
+          setSaving(false);
+          setSavePhase('idle');
+        }, 4000);
+      } else {
+        setSaving(false);
+        setSavePhase('email_failed');
+        showToast(retryRes.data?.message || 'Data saved and Excel generated, but email sending failed.', 'warning');
+      }
+    } catch (err) {
+      setSaving(false);
+      setSavePhase('email_failed');
+      showToast('Data saved and Excel generated, but email sending failed.', 'warning');
+    }
+  };
+
+  const handleSaveClick = () => {
+    if (!validate()) return;
+    
+    const targetRows = ['rawSalt', 'shift1', 'shift2', 'shift3', 'composition'];
+    const shiftDisplayNames = {
+      rawSalt: 'RAW SALT',
+      shift1: 'I SHIFT',
+      shift2: 'II SHIFT',
+      shift3: 'III SHIFT',
+      composition: 'COMPOSITION'
+    };
+    
+    const isDiff = (oldRow, newRow) => {
+      if (!oldRow && newRow) return true;
+      if (oldRow && !newRow) return false;
+      return Object.keys(newRow).some(k => {
+        let oldVal = oldRow[k];
+        if (oldVal === undefined) oldVal = null;
+        let newVal = newRow[k];
+        if (newVal === undefined || newVal === '') newVal = null;
+        return String(oldVal) !== String(newVal);
+      });
+    };
+    
+    let toSave = [];
+    let isFinalEdit = false;
+    for (const key of targetRows) {
+      const isShift = ['shift1', 'shift2', 'shift3'].includes(key);
+      const hasData = data[key] && Object.values(data[key]).some(val => val !== null && val !== '');
+      const isShiftLocked = isShift && (
+        lockedShifts[key] ||
+        lockedShifts[`${key}Locked`] ||
+        (key === 'shift1' && (lockedShifts.shift2Saved || (lockedShifts.shift1Edits || 0) >= 1)) ||
+        (key === 'shift2' && (!lockedShifts.shift1Saved || lockedShifts.shift3Saved || (lockedShifts.shift2Edits || 0) >= 1)) ||
+        (key === 'shift3' && (!lockedShifts.shift2Saved || ((lockedShifts.shift3Edits || 0) >= 1 && lockedShifts.shift3Saved)))
+      );
+      const canEdit = !lockedShifts[key] && !isShiftLocked;
+      if (hasData && canEdit) {
+        const diff = isDiff(originalData ? originalData[key] : null, data[key]);
+        if (diff) {
+          toSave.push({ key, name: shiftDisplayNames[key], values: data[key] });
+          if (
+            (key === 'shift1' && lockedShifts.shift1Saved) ||
+            (key === 'shift2' && lockedShifts.shift2Saved) ||
+            (key === 'shift3' && lockedShifts.shift3Saved)
+          ) {
+            isFinalEdit = true;
+          }
+        }
+      }
+    }
+    
+    if (toSave.length === 0) {
+      showToast('No new or modified data found to save.', 'info');
+      return;
+    }
+
+    if (toSave.length > 1) {
+      showToast('Only one section can be edited and saved at a time. Please revert changes in the other sections before saving.', 'error');
+      return;
+    }
+    
+    setConfirmData({
+      date,
+      shifts: toSave,
+      isFinalEdit
+    });
+    setShowConfirmModal(true);
+  };
+
+  // ── Section 2 & 3: Save to MongoDB, Generate Excel & Send via Nodemailer Backend ──
+  const handleConfirmSave = async () => {
+    // Stage 1: "Saving..."
+    setSaving(true);
+    setSavePhase('saving');
+    setSaveSuccess(false);
+
+    const payload = {
+      date,
+      plant: 'ACL Plant',
+      analysisType: 'Pure Salt Analysis',
+      shift: 'All Shifts (I, II, III)',
+      submittedBy: user?.name || 'Plant Operator',
+      submittedAt: new Date().toISOString(),
+      email: recipientEmail.trim(),
+      recipientEmail: recipientEmail.trim(),
+      rows: Object.fromEntries(
+        ROWS.map((r) => [
+          r.key,
+          Object.fromEntries(
+            PARAMETERS.map((p) => {
+              const val = data[r.key][p.key];
+              return [p.key, val !== '' ? parseFloat(val) : null];
+            })
+          ),
+        ])
+      ),
+    };
+
+    let response;
+    try {
+      // Step: Send data to backend API (handles DB Save + ExcelJS Generate + Nodemailer Email with .xlsx attachment)
+      response = await api.post('/pure-salt-analysis', payload);
+
+      // Step: Confirm MongoDB save successful
+      if (response?.data?.noChange) {
+        showToast('No new or modified data found to save.', 'info');
+        setShowConfirmModal(false);
+        setSaving(false);
+        setSavePhase('idle');
+        return;
+      }
+
+      if (!response?.data?.success) {
+        showToast(response?.data?.message || 'Unable to save the data. Please try again.', 'error');
+        setShowConfirmModal(false);
+        setSaving(false);
+        setSavePhase('idle');
+        return;
+      }
+
+      const savedRecord = response.data.data;
+      const excelInfo = response.data.excel;
+      setLastSavedRecord(savedRecord);
+      setLastExcelData(excelInfo);
+      const locks = response?.data?.lockedShifts || savedRecord?.lockedShifts || {};
+      setLockedShifts(locks);
+      if (savedRecord?.editedFields) {
+        setEditedFields(savedRecord.editedFields);
+      }
+      if (savedRecord?.rows) {
+        setOriginalData(JSON.parse(JSON.stringify(savedRecord.rows)));
+      }
+      setShowConfirmModal(false);
+
+      // Check email status from server
+      const emailRes = response.data?.emailNotification;
+      const emailSent = response.data?.emailSent;
+      const statusFromApi = response.data?.emailStatus;
+
+      if (emailSent || statusFromApi === 'sent') {
+        setSavePhase('completed');
+        showToast?.('Saved — Email Sent ✓', 'success');
+      } else if (statusFromApi === 'disabled') {
+        setSavePhase('completed');
+        showToast?.('Saved ✓', 'success');
+      } else {
+        setSavePhase('email_failed');
+        showToast?.('Data saved to database. Email delivery failed: ' + (emailRes?.error || 'Server error'), 'warning');
+      }
+      setSaveSuccess(true);
+    } catch (err) {
+      setSavePhase('idle');
+      console.error('[PureSaltAnalysis] Database save failed:', err);
+      // If MongoDB save fails: "Unable to save the data. Please try again."
+      showToast(err.response?.data?.message || 'Unable to save the data. Please try again.', 'error');
+      setShowConfirmModal(false);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // ─── Render ────────────────────────────────────────────────────────────────
+
+  return (
+    <div className="space-y-4 animate-fadeIn">
+
+      {/* ── Header Card (Pure Salt Analysis Tab) with Integrated Date Section ── */}
+      <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs px-5 py-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+
+          {/* Left: Plant breadcrumb + Pure Salt Analysis Title */}
+          <div className="flex items-center gap-3.5 min-w-0">
+            <button
+              onClick={() => navigate(`${basePath}/plants/${plantId}`)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 hover:text-slate-900 font-bold text-xs transition shadow-2xs shrink-0 cursor-pointer"
+              title="Back"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 text-slate-500" />
+              <span>Back</span>
+            </button>
+
+            <div className="min-w-0">
+            <div className="flex items-center gap-1.5 text-xs text-slate-400 font-medium leading-tight">
+              <Factory className="w-3.5 h-3.5 text-slate-400" />
+              <span>ACL Plant</span>
+              <ChevronRight className="w-3 h-3" />
+              <FlaskConical className="w-3.5 h-3.5 text-blue-500" />
+              <span className="text-blue-600 font-semibold">Pure Salt Analysis</span>
+            </div>
+            <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight leading-tight mt-0.5">
+              PURE SALT ANALYSIS
+            </h1>
+          </div>
+          </div>
+
+          {/* Right: Date Section, Recipient Email, Test & Action Buttons */}
+          <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
+            {/* Locked Operating Date Display */}
+            <LockedDateDisplay date={date} id="psa-date-display" badgeText="Operating Day" />
+
+            {/* Actions */}
+            {!isViewOnly ? (
+              <div className="flex items-center gap-1.5 shrink-0">
+
+                <StatusSaveButton
+                  id="btn-psa-save"
+                  saving={saving}
+                  savePhase={savePhase}
+                  saveSuccess={saveSuccess}
+                  onClick={handleSaveClick}
+                  title="Save analysis data and dispatch automated Excel report"
+                  alwaysShowSaveText={true}
+                />
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 shadow-2xs">
+                  <Eye className="w-3.5 h-3.5 text-amber-600" />
+                  <span>View-Only Mode</span>
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* ── Status Banner (Success or Partial Email Failure) ────────────────── */}
+      <SaveStatusBanner
+        id="psa-status-banner"
+        saveSuccess={saveSuccess}
+        savePhase={savePhase}
+        date={date}
+        analysisName="Pure Salt Analysis"
+        recipientEmail={recipientEmail}
+        emailStatusDetail={savePhase === 'email_failed' ? 'Email delivery failed' : ''}
+        onRetryEmail={handleRetryEmail}
+        onDismiss={() => {
+          setSaveSuccess(false);
+          setSavePhase('idle');
+        }}
+        saving={saving}
+      />
+
+      {/* ── Analysis Table Card ────────────────────────────────────────────── */}
+      <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden">
+
+        {/* Scrollable table wrapper */}
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[840px] text-sm">
+            {/* Column headers */}
+            <thead>
+              <tr className="border-b-2 border-blue-600 bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white shadow-xs">
+                <th className="px-4 py-3 text-left text-xs font-extrabold uppercase tracking-wider w-48 sm:w-56 bg-slate-950 text-slate-100 border-r border-slate-800 shrink-0">
+                  Parameter / Shift
+                </th>
+                {PARAMETERS.map((p, idx) => (
+                  <th
+                    key={p.key}
+                    className={`px-3 py-3 text-center text-xs font-extrabold uppercase tracking-wider text-slate-100 ${idx % 2 === 0 ? 'bg-slate-900/95' : 'bg-slate-900/85'
+                      } ${p.colClass}`}
+                  >
+                    {p.label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+
+            {/* Data rows */}
+            <tbody className="divide-y divide-slate-200">
+              {ROWS.map((row) => {
+                const styles = getRowStyles(row.highlightType);
+                return (
+                  <tr
+                    key={row.key}
+                    className={`transition-colors duration-100 ${styles.row}`}
+                  >
+                    {/* Row label */}
+                    <td className="px-4 py-2.5 align-middle">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className={`text-xs font-bold ${styles.label} whitespace-nowrap`}>
+                            {row.label}
+                          </span>
+                          {row.highlight && (!isViewOnly || row.highlightType === 'comp') && (
+                            <span
+                              className={`text-[8.5px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider whitespace-nowrap ${styles.badge}`}
+                            >
+                              {row.highlightType === 'raw' ? 'Input' : 'Final'}
+                            </span>
+                          )}
+                          <RecordStatusBadge status={getRowStatus(row.key)} />
+                        </div>
+                      </div>
+                    </td>
+
+                    {/* Parameter input cells (Tolerance / Limit Validation) */}
+                    {PARAMETERS.map((param) => {
+                      const cellVal = data[row.key][param.key];
+                      const limit = getCellLimit(plantId, 'pure-salt', row.key, param.key);
+                      const validation = validateCellValue(cellVal, limit);
+                      const isOutOfLimit = validation.isOutOfLimit;
+                      const hasValue = cellVal !== '' && cellVal !== null && cellVal !== undefined;
+
+                      return (
+                        <td key={param.key} className="px-3 py-2 text-center align-top">
+                          <div className="flex flex-col items-center justify-start min-h-[50px]">
+                            <div className="relative w-full max-w-[98px]">
+                              {(() => {
+                                const isShift = ['shift1', 'shift2', 'shift3'].includes(row.key);
+                                let isDisabled;
+                                if (isShift) {
+                                  const isLocked = Boolean(
+                                    lockedShifts[row.key] ||
+                                    lockedShifts[`${row.key}Locked`] ||
+                                    (row.key === 'shift1' && (lockedShifts.shift2Saved || (lockedShifts.shift1Edits || 0) >= 1)) ||
+                                    (row.key === 'shift2' && (lockedShifts.shift3Saved || (lockedShifts.shift2Edits || 0) >= 1)) ||
+                                    (row.key === 'shift3' && (lockedShifts.shift3Saved && (lockedShifts.shift3Edits || 0) >= 1))
+                                  );
+                                  const isWaiting = (row.key === 'shift2' && !lockedShifts.shift1Saved) || (row.key === 'shift3' && !lockedShifts.shift2Saved);
+                                  isDisabled = isViewOnly || isLocked || isWaiting;
+                                } else {
+                                  // RAW SALT and COMPOSITION retain their independent rules
+                                  const isLocked = Boolean(lockedShifts[row.key] || lockedShifts[`${row.key}Locked`]);
+                                  isDisabled = isViewOnly || isLocked;
+                                }
+                                return (
+                                  <input
+                                    id={`psa-input-${row.key}-${param.key}`}
+                                    type="text"
+                                    inputMode="decimal"
+                                    readOnly={isDisabled}
+                                    disabled={isDisabled}
+                                    value={cellVal}
+                                    onChange={(e) =>
+                                      !isViewOnly && handleChange(row.key, param.key, e.target.value)
+                                    }
+                                    placeholder={isDisabled ? '—' : '0.00'}
+                                    title={
+                                      limit
+                                        ? isOutOfLimit
+                                          ? `OUT OF LIMIT: ${cellVal}% (Allowed range: ${limit.min.toFixed(2)}% – ${limit.max.toFixed(2)}%, Target: ${limit.target.toFixed(2)} ± ${limit.tolerance.toFixed(2)}%)`
+                                          : hasValue
+                                          ? `Normal: ${cellVal}% (Allowed range: ${limit.min.toFixed(2)}% – ${limit.max.toFixed(2)}%)`
+                                          : `Allowed range: ${limit.min.toFixed(2)}% – ${limit.max.toFixed(2)}% (Target: ${limit.target.toFixed(2)} ± ${limit.tolerance.toFixed(2)}%)`
+                                        : ''
+                                    }
+                                    className={`w-full mx-auto text-center text-xs font-mono font-bold px-2 py-1.5 rounded-lg border shadow-2xs transition-all ${
+                                      isDisabled
+                                        ? isOutOfLimit
+                                          ? 'bg-rose-50 text-rose-900 border-rose-300 font-black cursor-default select-text'
+                                          : 'bg-slate-50 text-slate-500 border-slate-200 cursor-default select-text opacity-80'
+                                        : isOutOfLimit
+                                        ? 'border-2 border-rose-500 bg-rose-50 text-rose-950 font-black focus:border-rose-600 focus:ring-2 focus:ring-rose-200 shadow-xs'
+                                        : styles.inputFocus
+                                    }`}
+                                    aria-label={`${row.label} ${param.label}`}
+                                  />
+                                );
+                              })()}
+                              {isOutOfLimit && (
+                                <span
+                                  className="absolute -top-1.5 -right-1.5 bg-rose-600 text-white rounded-full w-3.5 h-3.5 shadow-xs flex items-center justify-center pointer-events-none"
+                                  title="Out of limit"
+                                >
+                                  <AlertCircle className="w-2.5 h-2.5 text-white" />
+                                </span>
+                              )}
+                            </div>
+
+                            {/* Tiny Compact EDITED badge beside / below modified field */}
+                            {Boolean(
+                              editedFields && (editedFields[`${row.key}_${param.key}`] || (editedFields.get && editedFields.get(`${row.key}_${param.key}`)))
+                            ) && (
+                              <div
+                                id={`psa-edited-badge-${row.key}-${param.key}`}
+                                className="mt-0.5 inline-flex items-center px-1 py-[2px] rounded bg-amber-100/90 border border-amber-300/70 text-amber-900 text-[8.5px] font-extrabold uppercase tracking-wider leading-none shadow-2xs select-none"
+                                title="This parameter was modified and saved"
+                              >
+                                EDITED
+                              </div>
+                            )}
+
+                            {/* Show actual allowed range when value is out of range */}
+                            {isOutOfLimit && limit && (
+                              <div
+                                id={`psa-limit-badge-${row.key}-${param.key}`}
+                                className="mt-1 px-1.5 py-0.5 rounded bg-rose-100 border border-rose-300 text-rose-900 text-[10px] font-black tracking-tight whitespace-nowrap animate-fadeIn flex items-center justify-center gap-0.5 shadow-2xs"
+                                title={`Allowed: ${limit.min.toFixed(2)}% to ${limit.max.toFixed(2)}%`}
+                              >
+                                <span>Limit: {limit.min.toFixed(2)}–{limit.max.toFixed(2)}%</span>
+                              </div>
+                            )}
+
+                            {/* Subtle target hint when field is empty */}
+                            {!isOutOfLimit && limit && !hasValue && !isViewOnly && (
+                              <span
+                                className="text-[9.5px] text-slate-400 font-semibold mt-1 tracking-tight"
+                                title={`Target: ${limit.target.toFixed(2)} ± ${limit.tolerance.toFixed(2)}%`}
+                              >
+                                {limit.min.toFixed(2)}–{limit.max.toFixed(2)}%
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Table footer hint */}
+        <div className="px-5 py-2.5 border-t border-slate-100 bg-slate-50/60 flex items-center justify-between gap-2">
+          <p className="text-xs text-slate-500 font-medium">
+            {isViewOnly ? (
+              <span>All values displayed in <strong>percentage (%)</strong>. Read-only specifications view.</span>
+            ) : (
+              <span>All values are in <strong>percentage (%)</strong>. Enter numeric values only. Leave blank if not applicable.</span>
+            )}
+          </p>
+        </div>
+      </div>
+
+      {/* ── Confirmation Modal ── */}
+      <ConfirmSaveModal
+        isOpen={Boolean(showConfirmModal && confirmData)}
+        onCancel={() => setShowConfirmModal(false)}
+        onConfirm={handleConfirmSave}
+        saving={saving}
+        title="Confirm Save — Pure Salt Analysis"
+        subtitle={`Pure Salt Plant for ${formatDateDisplay(confirmData?.date)}`}
+        prompt={`You are about to save the following data for ${formatDateDisplay(confirmData?.date)}.`}
+        isFinalEdit={confirmData?.isFinalEdit}
+        warningNotice={confirmData?.isFinalEdit ? '⚠️ Warning: You are about to save the final correction for this date. After this save succeeds, all three shifts will be locked and cannot be edited again.' : null}
+        sections={confirmData?.shifts?.map((shift) => ({
+          title: shift.name,
+          items: Object.entries(shift.values)
+            .filter(([_, v]) => v !== null && v !== '')
+            .map(([k, v]) => ({
+              label: k.toUpperCase(),
+              value: v,
+            })),
+        })) || []}
+        columns={3}
+      />
+
+    </div>
+  );
+};
+
+export default PureSaltAnalysisPage;

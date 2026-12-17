@@ -1,0 +1,39 @@
+{
+  "name": "spic-dashboard-server",
+  "version": "1.0.0",
+  "description": "Backend API for SPIC, TFL, and Greenstar Analytics Management Dashboard",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node test_date_isolation_and_empty_defaults.js"
+  },
+  "keywords": [
+    "mern",
+    "analytics",
+    "spic",
+    "tfl",
+    "greenstar"
+  ],
+  "author": "Antigravity",
+  "license": "ISC",
+  "dependencies": {
+    "@azure/identity": "^4.5.0",
+    "@emailjs/nodejs": "^5.0.2",
+    "@microsoft/microsoft-graph-client": "^3.0.7",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "exceljs": "^4.4.0",
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.3.1",
+    "morgan": "^1.10.0",
+    "nodemailer": "^10.1.1",
+    "qcl-management-report": "file:..",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^11.3.0"
+  }
+}
