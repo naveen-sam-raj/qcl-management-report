@@ -32,14 +32,6 @@ const AdminManualEmailControl = ({ plantCode }) => {
 
   const handleSend = async () => {
     if (!checked || loading) return;
-    const shift = statusInfo?.shift || 'Completed Shift';
-    const opDate = statusInfo?.operatingDate || '';
-    const count = statusInfo?.recipientCount ?? 0;
-
-    const confirmed = window.confirm(
-      `Send Shift Entry Email?\n\nPlant: ${plantCode}\nShift: ${shift}\nOperating Date: ${opDate}\nRecipients: ${count} active user(s)`
-    );
-    if (!confirmed) return;
 
     setLoading(true);
     try {
