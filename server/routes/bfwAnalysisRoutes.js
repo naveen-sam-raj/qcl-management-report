@@ -171,13 +171,6 @@ function createBfwRouter({ getNow = () => new Date() } = {}) {
 
   router.get('/', async (req, res) => {
     try {
-      if (req.user?.role === 'user') {
-        return res.status(403).json({
-          success: false,
-          message: 'Access denied: Users with role "user" are not permitted to view BFW / SHS Analysis records.',
-        });
-      }
-
       const { date, startDate, endDate } = req.query;
       const companyId = req.user?.company?._id || req.user?.company || null;
 

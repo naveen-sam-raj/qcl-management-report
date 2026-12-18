@@ -85,13 +85,6 @@ function createRawWaterRouter({ getNow = () => new Date() } = {}) {
       }
 
       if (date) {
-        if (req.user?.role === 'user') {
-          return res.status(403).json({
-            success: false,
-            message: 'Forbidden: Raw Water Analysis data access is restricted to authorized Admins.',
-          });
-        }
-
         const query = {
           date,
           analysisType: { $in: ANALYSIS_TYPES },

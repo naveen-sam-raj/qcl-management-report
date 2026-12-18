@@ -236,13 +236,6 @@ function createCoolingWaterRouter({ getNow = () => new Date() } = {}) {
    */
   router.get('/', async (req, res) => {
     try {
-      if (req.user?.role === 'user') {
-        return res.status(403).json({
-          success: false,
-          message: 'Forbidden: Cooling Water Analysis data access is restricted to authorized Admins.',
-        });
-      }
-
       const { date, startDate, endDate, unit = 'cooling water' } = req.query;
       const unitConfig = getUnitConfig(unit);
       const companyVal = req.user?.company?._id || req.user?.company || null;

@@ -132,13 +132,6 @@ function createBottomAshRouter({ getNow = () => new Date() } = {}) {
    */
   router.get('/', async (req, res) => {
     try {
-      if (req.user?.role === 'user') {
-        return res.status(403).json({
-          success: false,
-          message: 'Forbidden: Bottom Ash Analysis data access is restricted to authorized Admins.',
-        });
-      }
-
       const { date, startDate, endDate } = req.query;
 
       let assignedOperatorEmail = null;

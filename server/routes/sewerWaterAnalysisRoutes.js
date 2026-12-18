@@ -183,13 +183,6 @@ function createSewerWaterRouter({ getNow = () => new Date() } = {}) {
       const { date, startDate, endDate } = req.query;
 
       if (date) {
-        if (req.user?.role === 'user') {
-          return res.status(403).json({
-            success: false,
-            message: 'Forbidden: Sewer Water Analysis data access is restricted to authorized Admins.',
-          });
-        }
-
         const companyVal = req.user?.company?._id || req.user?.company || null;
         const query = {
           date,
@@ -267,13 +260,6 @@ function createSewerWaterRouter({ getNow = () => new Date() } = {}) {
       }
 
       // List query
-      if (req.user?.role === 'user') {
-        return res.status(403).json({
-          success: false,
-          message: 'Forbidden: Sewer Water Analysis data access is restricted to authorized Admins.',
-        });
-      }
-
       const query = {
         analysisType: { $in: ANALYSIS_TYPES },
         plantCode: { $in: PLANT_CODES },
