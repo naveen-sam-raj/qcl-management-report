@@ -94,6 +94,18 @@ const Navbar = ({ onToggleSidebar, isSidebarOpen }) => {
 
       {/* Right Controls */}
       <div className="flex items-center gap-3">
+        {/* TFL Logo on Right Side across all TFL analyses */}
+        {(user?.company?.code?.toUpperCase() === 'TFL' ||
+          user?.company?.name?.toUpperCase() === 'TFL' ||
+          window.location.pathname.includes('/tfl') ||
+          window.location.pathname.startsWith('/portal')) && (
+          <img
+            src="/tfl-logo.png"
+            alt="TFL Logo"
+            className="hidden sm:block h-8 w-auto object-contain rounded-md border border-slate-200/80 bg-white px-1.5 py-0.5 shadow-2xs"
+          />
+        )}
+
         {/* Role Badge */}
         {getRoleBadge()}
 
