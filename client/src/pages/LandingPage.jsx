@@ -180,8 +180,8 @@ const LandingPage = () => {
           </p>
         </section>
 
-        {/* Subsidiary Logo Cards - Medium-Large Balanced Size (Spacious 4-column layout) */}
-        <div className="max-w-6xl mx-auto w-full grid grid-cols-2 md:grid-cols-4 gap-5 sm:gap-6 lg:gap-7">
+        {/* Subsidiary Logo Cards - Auto-centered Flex Layout */}
+        <div className="max-w-6xl mx-auto w-full flex flex-wrap justify-center items-stretch gap-5 sm:gap-6 lg:gap-7">
           {companies.map((c) => {
             const isTFL = c.id === 'tfl';
             return (
@@ -192,7 +192,7 @@ const LandingPage = () => {
                 role="button"
                 tabIndex={0}
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && handleCompanyClick(c)}
-                className={`group relative bg-white/95 backdrop-blur-xl rounded-2xl sm:rounded-3xl border transition-all duration-300 cursor-pointer overflow-hidden flex items-center justify-center p-6 sm:p-7 h-36 sm:h-40 md:h-44 shadow-[0_6px_24px_rgba(0,0,0,0.06)] hover:shadow-[0_16px_36px_rgba(37,99,235,0.16)] hover:-translate-y-1.5 hover:scale-[1.02] ${
+                className={`group relative w-[calc(50%-0.625rem)] md:w-[250px] bg-white/95 backdrop-blur-xl rounded-2xl sm:rounded-3xl border transition-all duration-300 cursor-pointer overflow-hidden flex items-center justify-center p-6 sm:p-7 h-36 sm:h-40 md:h-44 shadow-[0_6px_24px_rgba(0,0,0,0.06)] hover:shadow-[0_16px_36px_rgba(37,99,235,0.16)] hover:-translate-y-1.5 hover:scale-[1.02] ${
                   isTFL
                     ? 'border-blue-400 ring-2 ring-blue-500/20 shadow-blue-500/10'
                     : 'border-slate-200/90 hover:border-slate-300'

@@ -88,12 +88,12 @@ const Sidebar = ({ isOpen, onClose }) => {
             {/* QTS Monogram Badge */}
             <img
               src="/qts-badge.svg"
-              alt="Quality Tracking System"
+              alt="Plant IQ"
               className="w-10 h-10 rounded-xl shrink-0 object-contain shadow-xs"
             />
             <div className="min-w-0">
               <div className="font-extrabold text-white text-xs sm:text-sm tracking-wide truncate">
-                QUALITY TRACKING
+                Plant IQ
               </div>
               <div className="text-[10px] text-emerald-400 font-medium tracking-wider uppercase truncate">
                 System Analytics
