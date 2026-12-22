@@ -129,7 +129,7 @@ const LandingPage = () => {
           <div className="flex items-center">
             <img
               src="/qts-logo.svg"
-              alt="Quality Tracking System"
+              alt="Plant IQ"
               className="h-14 sm:h-16 md:h-18 w-auto object-contain cursor-pointer transition-transform hover:scale-105 drop-shadow-xs"
               onClick={() => navigate('/')}
             />
@@ -148,10 +148,10 @@ const LandingPage = () => {
 
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-slate-900 leading-tight">
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700">
-              QUALITY
+              PLANT
             </span>{' '}
             <span className="text-slate-900">
-              TRACKING SYSTEM
+              IQ
             </span>
           </h1>
 
