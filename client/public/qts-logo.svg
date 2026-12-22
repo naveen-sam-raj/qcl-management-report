@@ -70,20 +70,20 @@
     </g>
   </g>
 
-  <!-- RIGHT: "Quality Tracking System" + CHARTS & CHECKMARK -->
+  <!-- RIGHT: "Plant IQ" + CHARTS & CHECKMARK -->
   <g id="brand-text" transform="translate(205, 0)">
     <text
       x="0"
-      y="92"
+      y="98"
       font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Inter', Helvetica, sans-serif"
       font-weight="900"
-      font-size="64"
+      font-size="68"
       letter-spacing="-1.5"
       fill="#0A2540"
-    >Quality</text>
+    >Plant</text>
 
-    <!-- 3-Bar Rising Column Chart at end of "Quality" -->
-    <g id="bar-chart" transform="translate(242, 42)">
+    <!-- 3-Bar Rising Column Chart at end of "Plant" -->
+    <g id="bar-chart" transform="translate(192, 46)">
       <rect x="0" y="24" width="13" height="26" rx="2" fill="#38BDF8" />
       <rect x="17" y="12" width="13" height="38" rx="2" fill="#0284C7" />
       <rect x="34" y="0" width="13" height="50" rx="2" fill="#0369A1" />
@@ -99,16 +99,16 @@
 
     <text
       x="4"
-      y="136"
+      y="142"
       font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Inter', Helvetica, sans-serif"
-      font-weight="700"
-      font-size="34"
-      letter-spacing="-0.5"
+      font-weight="800"
+      font-size="38"
+      letter-spacing="1"
       fill="#374151"
-    >Tracking System</text>
+    >IQ</text>
 
     <path
-      d="M 32 153 Q 150 148 275 145 Q 160 156 32 153 Z"
+      d="M 4 156 Q 120 151 245 148 Q 130 159 4 156 Z"
       fill="#22C55E"
     />
   </g>
