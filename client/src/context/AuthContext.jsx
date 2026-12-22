@@ -7,14 +7,16 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Restore session from localStorage on page load
+  // Restore session from sessionStorage only (so opening the link in a new tab/window always asks for login)
   useEffect(() => {
-    const storedUser = localStorage.getItem('spic_auth_user');
+    localStorage.removeItem('spic_auth_user');
+    localStorage.removeItem('spic_auth_token');
+    const storedUser = sessionStorage.getItem('spic_auth_user');
     if (storedUser) {
       try {
         setUser(JSON.parse(storedUser));
       } catch {
-        localStorage.removeItem('spic_auth_user');
+        sessionStorage.removeItem('spic_auth_user');
       }
     }
     setLoading(false);
@@ -41,10 +43,12 @@ export const AuthProvider = ({ children }) => {
       if (response.data?.success && response.data?.user) {
         const safeUser = response.data.user;
         if (response.data.token) {
-          localStorage.setItem('spic_auth_token', response.data.token);
+          sessionStorage.setItem('spic_auth_token', response.data.token);
         }
         setUser(safeUser);
-        localStorage.setItem('spic_auth_user', JSON.stringify(safeUser));
+        sessionStorage.setItem('spic_auth_user', JSON.stringify(safeUser));
+        localStorage.removeItem('spic_auth_token');
+        localStorage.removeItem('spic_auth_user');
         return { success: true, user: safeUser, token: response.data.token };
       }
     } catch (apiErr) {
@@ -75,6 +79,8 @@ export const AuthProvider = ({ children }) => {
 
   const logout = () => {
     setUser(null);
+    sessionStorage.removeItem('spic_auth_user');
+    sessionStorage.removeItem('spic_auth_token');
     localStorage.removeItem('spic_auth_user');
     localStorage.removeItem('spic_auth_token');
   };
@@ -85,7 +91,7 @@ export const AuthProvider = ({ children }) => {
 
     let isSubscribed = true;
     const verifySession = async () => {
-      const token = localStorage.getItem('spic_auth_token');
+      const token = sessionStorage.getItem('spic_auth_token');
       if (!token) return;
       try {
         await api.get('/auth/me');
@@ -105,10 +111,10 @@ export const AuthProvider = ({ children }) => {
   }, [user]);
 
   /**
-   * refreshUser — re-reads from localStorage
+   * refreshUser — re-reads from sessionStorage
    */
   const refreshUser = () => {
-    const storedUser = localStorage.getItem('spic_auth_user');
+    const storedUser = sessionStorage.getItem('spic_auth_user');
     if (storedUser) {
       try {
         setUser(JSON.parse(storedUser));
@@ -123,7 +129,7 @@ export const AuthProvider = ({ children }) => {
       value={{
         user,
         setUser,
-        token: localStorage.getItem('spic_auth_token') || (user ? 'mock-token' : null),
+        token: sessionStorage.getItem('spic_auth_token') || (user ? 'mock-token' : null),
         isAuthenticated: !!user,
         role: user?.role || null,
         company: user?.company || null,

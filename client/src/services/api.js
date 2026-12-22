@@ -28,7 +28,7 @@ api.interceptors.request.use(
     if (config.url && config.url.startsWith('/api/')) {
       config.url = config.url.replace(/^\/api/, '');
     }
-    const token = localStorage.getItem('spic_auth_token');
+    const token = sessionStorage.getItem('spic_auth_token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -74,6 +74,8 @@ api.interceptors.response.use(
         const isSuperAdminPage = currentPath.startsWith('/super-admin');
 
         if (currentPath !== '/' && !currentPath.includes('/login')) {
+          sessionStorage.removeItem('spic_auth_token');
+          sessionStorage.removeItem('spic_auth_user');
           localStorage.removeItem('spic_auth_token');
           localStorage.removeItem('spic_auth_user');
           const message = error.response.data?.message || 'Your license has expired. Please contact the Super Admin.';

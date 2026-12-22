@@ -62,7 +62,7 @@ const DEFAULT_COMPANIES = [
 
 const LandingPage = () => {
   const navigate = useNavigate();
-  const { isAuthenticated, user } = useAuth();
+  const { logout } = useAuth();
   const [companies, setCompanies] = useState(DEFAULT_COMPANIES);
 
   useEffect(() => {
@@ -105,20 +105,7 @@ const LandingPage = () => {
   }, []);
 
   const handleCompanyClick = (company) => {
-    if (isAuthenticated) {
-      if (user?.role === 'super_admin') {
-        navigate(company.directAdminRoute);
-        return;
-      }
-      if (user?.company?.code?.toLowerCase() === company.code.toLowerCase()) {
-        if (user.role === 'company_admin') {
-          navigate(company.directAdminRoute);
-        } else {
-          navigate('/portal');
-        }
-        return;
-      }
-    }
+    logout();
     navigate(company.targetRoute);
   };
 
