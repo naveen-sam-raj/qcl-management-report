@@ -59,13 +59,15 @@ const SuperAdminLogin = () => {
         });
 
         if (apiRes.data?.success && apiRes.data?.token) {
-          localStorage.setItem('spic_auth_token', apiRes.data.token);
+          sessionStorage.setItem('spic_auth_token', apiRes.data.token);
           const adminUser = {
             username: apiRes.data.user.username,
             name: apiRes.data.user.name || 'Super Admin',
             role: 'super_admin',
           };
-          localStorage.setItem('spic_auth_user', JSON.stringify(adminUser));
+          sessionStorage.setItem('spic_auth_user', JSON.stringify(adminUser));
+          localStorage.removeItem('spic_auth_token');
+          localStorage.removeItem('spic_auth_user');
           if (setUser) setUser(adminUser);
           showToast('Super Admin authenticated successfully', 'success');
           navigate('/super-admin');
