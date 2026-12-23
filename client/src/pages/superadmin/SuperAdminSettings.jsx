@@ -45,7 +45,7 @@ const SuperAdminSettings = () => {
 
   // ── Verify session on mount ──
   useEffect(() => {
-    const token = localStorage.getItem('spic_auth_token');
+    const token = sessionStorage.getItem('spic_auth_token');
 
     // No token at all → redirect to login
     if (!token) {
@@ -122,13 +122,13 @@ const SuperAdminSettings = () => {
         setUsernameMsg({ type: 'success', text: 'Username changed successfully!' });
         showToast('Super Admin username updated successfully', 'success');
 
-        // Update auth state in context & localStorage
-        const storedUser = localStorage.getItem('spic_auth_user');
+        // Update auth state in context & sessionStorage
+        const storedUser = sessionStorage.getItem('spic_auth_user');
         if (storedUser) {
           try {
             const parsed = JSON.parse(storedUser);
             parsed.username = updatedName;
-            localStorage.setItem('spic_auth_user', JSON.stringify(parsed));
+            sessionStorage.setItem('spic_auth_user', JSON.stringify(parsed));
             if (setUser) setUser(parsed);
           } catch {
             // Ignore
