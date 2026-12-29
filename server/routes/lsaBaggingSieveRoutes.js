@@ -72,7 +72,8 @@ function getSlotKeyFromRow(row) {
 
 function isSlotEmpty(slotObj) {
   if (!slotObj) return true;
-  return LOCK_FIELDS.every((k) => {
+  const notesEmpty = slotObj.notes === undefined || slotObj.notes === null || String(slotObj.notes).trim() === '';
+  return notesEmpty && LOCK_FIELDS.every((k) => {
     const v = slotObj[k];
     return v === undefined || v === null || String(v).trim() === '';
   });
@@ -418,6 +419,9 @@ function createLSABaggingSieveRouter({ getNow = () => new Date() } = {}) {
           p30: bss30,
           p60: m30,
           m60: bss60,
+          notes: incomingRows.find((r) => getSlotKeyFromRow(r) === sk)?.notes !== undefined
+            ? String(incomingRows.find((r) => getSlotKeyFromRow(r) === sk).notes).trim()
+            : (existingRows.find((r) => getSlotKeyFromRow(r) === sk)?.notes ?? ''),
           isDefault: true,
         });
       });

@@ -11,7 +11,8 @@ const { getPlantAssignedUser } = require('../services/plantNotificationService')
 
 const TOWERS = ['a', 'b', 'c', 'd', 'e', 'f'];
 const SHIFTS = ['s1', 's2', 's3'];
-const PARAM_KEYS = ['fnh3', 'cnh3', 'tcl', 'pcl'];
+const PARAM_KEYS = ['fnh3', 'cnh3', 'tcl', 'pcl', 'notes'];
+const NUMERIC_PARAM_KEYS = ['fnh3', 'cnh3', 'tcl', 'pcl'];
 
 const TOWER_DISPLAY_NAMES = {
   a: 'T 401 A',
@@ -36,7 +37,11 @@ const cleanParamValues = (obj = {}) => {
   const res = {};
   PARAM_KEYS.forEach((pk) => {
     const val = obj[pk];
-    if (val !== undefined && val !== null && val !== '') {
+    if (pk === 'notes') {
+      if (val !== undefined && val !== null && String(val).trim() !== '') {
+        res[pk] = String(val).trim();
+      }
+    } else if (val !== undefined && val !== null && val !== '') {
       res[pk] = Number(val);
     }
   });

@@ -266,7 +266,7 @@ const LSA500AnalysisPage = ({ plantId = 'sa' }) => {
     LSA500_SLOTS.forEach((sk) => {
       const curRow = rows.find(r => getSlotKey(r) === sk);
       const baseRow = baseline.find(r => getSlotKey(r) === sk);
-      const hasDiff = ['nacl', 'bd', 'turbidity'].some(f => isValDiff(baseRow?.[f], curRow?.[f]));
+      const hasDiff = ['nacl', 'bd', 'turbidity', 'notes'].some(f => isValDiff(baseRow?.[f], curRow?.[f]));
       if (hasDiff) {
         changedSlotKeys.push(sk);
       }
@@ -284,7 +284,7 @@ const LSA500AnalysisPage = ({ plantId = 'sa' }) => {
 
     const targetSlot = changedSlotKeys[0];
     const targetRow = rows.find(r => getSlotKey(r) === targetSlot);
-    const isEmpty = ['nacl', 'bd', 'turbidity'].every(f => !targetRow?.[f] || String(targetRow[f]).trim() === '');
+    const isEmpty = ['nacl', 'bd', 'turbidity', 'notes'].every(f => !targetRow?.[f] || String(targetRow[f]).trim() === '');
     if (isEmpty) {
       showToast?.(`Cannot save empty slot ${targetSlot}. At least one measurement is required.`, 'warning');
       return;
@@ -473,6 +473,9 @@ const LSA500AnalysisPage = ({ plantId = 'sa' }) => {
                 <th className="px-4 py-2.5 text-xs font-extrabold tracking-wider uppercase text-center border-r border-slate-800">
                   TURBIDITY
                 </th>
+                <th className="px-4 py-2.5 text-xs font-extrabold tracking-wider uppercase text-center min-w-[170px]">
+                  NOTES
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200/80">
@@ -606,6 +609,21 @@ const LSA500AnalysisPage = ({ plantId = 'sa' }) => {
                         <span className="text-[10px] text-slate-400 font-medium tracking-wide">Limit: {getLimitText('turbidity') || '75 – 85 NTU'}</span>
                       </div>
                     </td>
+
+                    {/* NOTES */}
+                    <td className="px-4 py-2">
+                      <input
+                        type="text"
+                        inputMode="text"
+                        disabled={disabled}
+                        value={row.notes ?? ''}
+                        placeholder={disabled ? '—' : 'Reason / note...'}
+                        onChange={(e) => handleCellChange(row.id, 'notes', e.target.value)}
+                        id={`lsa500-notes-${index}`}
+                        title="Optional reason / note if values cannot be entered"
+                        className="w-full max-w-[180px] mx-auto block px-2.5 py-1 text-xs font-bold text-center rounded border border-slate-300 bg-white text-slate-900 transition outline-none focus:ring-2 focus:border-emerald-600 focus:ring-emerald-100 disabled:bg-slate-100 disabled:text-slate-400"
+                      />
+                    </td>
                   </tr>
                 );
               })}
@@ -618,7 +636,7 @@ const LSA500AnalysisPage = ({ plantId = 'sa' }) => {
                 <td className="px-4 py-2.5 text-center text-emerald-700 font-black text-sm border-r border-slate-300">
                   {stats.avg !== null ? `${stats.avg}%` : '—'}
                 </td>
-                <td colSpan={2} className="px-4 py-2.5 text-slate-500 text-xs italic">
+                <td colSpan={3} className="px-4 py-2.5 text-slate-500 text-xs italic">
                   ({rows.length} Total Time Slots)
                 </td>
               </tr>

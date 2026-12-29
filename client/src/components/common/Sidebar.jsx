@@ -58,10 +58,11 @@ const Sidebar = ({ isOpen, onClose }) => {
       ];
     }
 
-    // Normal User (View-Only) — strictly their assigned plant dashboard
+    // Normal User (View-Only) — strictly their assigned plant dashboard + reports
     const plantName = user?.plant?.name || 'ACL Plant';
     return [
       { label: `${plantName} Dashboard`, to: '/portal', icon: Factory, exact: true },
+      { label: 'Reports', to: '/portal/reports', icon: FileSpreadsheet },
     ];
   };
 

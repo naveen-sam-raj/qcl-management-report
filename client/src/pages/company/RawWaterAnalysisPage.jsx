@@ -38,6 +38,7 @@ const buildEmptyData = () => ({
   cl: '',
   so4: '',
   ema: '',
+  notes: '',
 });
 
 // Left Column Parameters: Physical & Dissolved Solids
@@ -523,6 +524,29 @@ const RawWaterAnalysisPage = ({ plantId = 'offset' }) => {
               })}
             </div>
           </div>
+        </div>
+
+        <div className="px-5 py-3.5 border-t border-slate-200/80 bg-slate-50/40 flex flex-col sm:flex-row sm:items-center gap-2.5">
+          <label
+            htmlFor="rawwater-input-notes"
+            className="text-xs font-extrabold uppercase tracking-wider text-slate-700 shrink-0"
+          >
+            NOTES (Reason / Note):
+          </label>
+          <input
+            id="rawwater-input-notes"
+            type="text"
+            value={data.notes || ''}
+            disabled={isViewOnly || isLocked}
+            onChange={(e) => setData((prev) => ({ ...prev, notes: e.target.value }))}
+            placeholder={isViewOnly || isLocked ? '—' : 'Reason / note if readings are unavailable...'}
+            title={data.notes || 'Enter reason or note if no reading is available'}
+            className={`w-full max-w-xl px-3 py-1.5 text-xs font-medium rounded-lg border-2 transition focus:outline-none ${
+              isViewOnly || isLocked
+                ? 'bg-slate-100 border-slate-200 text-slate-500 cursor-not-allowed'
+                : 'bg-white border-slate-300 text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-100'
+            }`}
+          />
         </div>
 
         {/* Card Footer: Summary of Values */}

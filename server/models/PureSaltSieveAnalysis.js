@@ -30,6 +30,7 @@ const pureSaltSieveAnalysisSchema = new mongoose.Schema(
         p60:  { type: Number, default: null },
         p100: { type: Number, default: null },
         m100: { type: Number, default: null },
+        notes: { type: String, default: '' },
       },
       shift2: {
         p18:  { type: Number, default: null },
@@ -37,6 +38,7 @@ const pureSaltSieveAnalysisSchema = new mongoose.Schema(
         p60:  { type: Number, default: null },
         p100: { type: Number, default: null },
         m100: { type: Number, default: null },
+        notes: { type: String, default: '' },
       },
       shift3: {
         p18:  { type: Number, default: null },
@@ -44,6 +46,7 @@ const pureSaltSieveAnalysisSchema = new mongoose.Schema(
         p60:  { type: Number, default: null },
         p100: { type: Number, default: null },
         m100: { type: Number, default: null },
+        notes: { type: String, default: '' },
       },
     },
     lockedShifts: {

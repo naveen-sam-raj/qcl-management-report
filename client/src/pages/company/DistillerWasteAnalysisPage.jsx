@@ -27,16 +27,17 @@ import {
 
 // Default initial readings with empty measurement fields (visual order 06:30 - 11:30)
 const DEFAULT_READINGS = [
-  { id: 't0630', time: '06:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '' },
-  { id: 't0730', time: '07:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '' },
-  { id: 't0830', time: '08:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '' },
-  { id: 't0930', time: '09:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '' },
-  { id: 't1030', time: '10:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '' },
-  { id: 't1130', time: '11:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '' },
+  { id: 't0630', time: '06:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '', notes: '' },
+  { id: 't0730', time: '07:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '', notes: '' },
+  { id: 't0830', time: '08:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '', notes: '' },
+  { id: 't0930', time: '09:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '', notes: '' },
+  { id: 't1030', time: '10:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '', notes: '' },
+  { id: 't1130', time: '11:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '', notes: '' },
 ];
 
 const SLOTS = ['t0630', 't0730', 't0830', 't0930', 't1030', 't1130'];
 const NUMERIC_FIELDS = ['exCao', 'fnh3', 'cnh3', 'tnh3', 'nahco3'];
+const ALL_FIELDS = ['exCao', 'fnh3', 'cnh3', 'tnh3', 'nahco3', 'notes'];
 
 const isValidDecimal = (val) => val === '' || /^-?\d*\.?\d*$/.test(val);
 
@@ -120,7 +121,7 @@ const DistillerWasteAnalysisPage = ({ plantId = 'offset' }) => {
 
   // ── Handle cell change ──
   const handleCellChange = useCallback((id, field, value) => {
-    if (field !== 'time' && !isValidDecimal(value)) return;
+    if (field !== 'time' && field !== 'notes' && !isValidDecimal(value)) return;
 
     setReadings((prev) =>
       prev.map((r) => {
@@ -179,7 +180,7 @@ const DistillerWasteAnalysisPage = ({ plantId = 'offset' }) => {
     SLOTS.forEach((sk) => {
       const orig = originalReadings.find((r) => r.id === sk) || {};
       const curr = readings.find((r) => r.id === sk) || {};
-      if (NUMERIC_FIELDS.some((f) => String(orig[f] || '').trim() !== String(curr[f] || '').trim())) {
+      if (ALL_FIELDS.some((f) => String(orig[f] || '').trim() !== String(curr[f] || '').trim())) {
         modifiedSlots.push(sk);
       }
     });
@@ -410,6 +411,9 @@ const DistillerWasteAnalysisPage = ({ plantId = 'offset' }) => {
                 <th className="py-3 px-3 w-28 text-center border-r border-slate-700">
                   NaHCO3 (ppm)
                 </th>
+                <th className="py-3 px-3 min-w-[160px] text-center border-r border-slate-700">
+                  NOTES
+                </th>
                 <th className="py-3 px-3 w-24 text-center">STATUS</th>
               </tr>
             </thead>
@@ -563,6 +567,23 @@ const DistillerWasteAnalysisPage = ({ plantId = 'offset' }) => {
                         />
                         {isNahco3Edited && <EditedBadge />}
                       </div>
+                    </td>
+
+                    {/* NOTES */}
+                    <td className="py-2 px-2 border-r border-slate-200">
+                      <input
+                        id={`distiller-input-${row.id}-notes`}
+                        type="text"
+                        value={row.notes || ''}
+                        disabled={slotDisabled}
+                        onChange={(e) => handleCellChange(row.id, 'notes', e.target.value)}
+                        placeholder={slotDisabled ? '—' : 'Reason / note...'}
+                        title={row.notes || 'Enter reason or note if no reading is available'}
+                        className={`w-full min-w-[145px] text-left text-xs font-medium py-1 px-2 rounded border transition outline-hidden ${slotDisabled
+                            ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+                            : 'bg-white border-slate-300 text-slate-900 focus:border-violet-500 focus:ring-1 focus:ring-violet-400'
+                          }`}
+                      />
                     </td>
 
                     {/* STATUS BADGE */}

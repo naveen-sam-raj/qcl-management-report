@@ -48,12 +48,12 @@ const SEWER_PARAMS = [
 ];
 
 const DEFAULT_READINGS_TEMPLATE = [
-  { id: 't11', time: '11:00', sec200: { fnh3: '', cnh3: '' }, sec400: { fnh3: '', cnh3: '', hco3: '' }, finalOutlet: { fnh3: '', cnh3: '', hco3: '', pcl: '' } },
-  { id: 't13', time: '13:00', sec200: { fnh3: '', cnh3: '' }, sec400: { fnh3: '', cnh3: '', hco3: '' }, finalOutlet: { fnh3: '', cnh3: '', hco3: '', pcl: '' } },
-  { id: 't15', time: '15:00', sec200: { fnh3: '', cnh3: '' }, sec400: { fnh3: '', cnh3: '', hco3: '' }, finalOutlet: { fnh3: '', cnh3: '', hco3: '', pcl: '' } },
-  { id: 't17', time: '17:00', sec200: { fnh3: '', cnh3: '' }, sec400: { fnh3: '', cnh3: '', hco3: '' }, finalOutlet: { fnh3: '', cnh3: '', hco3: '', pcl: '' } },
-  { id: 't19', time: '19:00', sec200: { fnh3: '', cnh3: '' }, sec400: { fnh3: '', cnh3: '', hco3: '' }, finalOutlet: { fnh3: '', cnh3: '', hco3: '', pcl: '' } },
-  { id: 't21', time: '21:00', sec200: { fnh3: '', cnh3: '' }, sec400: { fnh3: '', cnh3: '', hco3: '' }, finalOutlet: { fnh3: '', cnh3: '', hco3: '', pcl: '' } },
+  { id: 't11', time: '11:00', sec200: { fnh3: '', cnh3: '' }, sec400: { fnh3: '', cnh3: '', hco3: '' }, finalOutlet: { fnh3: '', cnh3: '', hco3: '', pcl: '' }, notes: '' },
+  { id: 't13', time: '13:00', sec200: { fnh3: '', cnh3: '' }, sec400: { fnh3: '', cnh3: '', hco3: '' }, finalOutlet: { fnh3: '', cnh3: '', hco3: '', pcl: '' }, notes: '' },
+  { id: 't15', time: '15:00', sec200: { fnh3: '', cnh3: '' }, sec400: { fnh3: '', cnh3: '', hco3: '' }, finalOutlet: { fnh3: '', cnh3: '', hco3: '', pcl: '' }, notes: '' },
+  { id: 't17', time: '17:00', sec200: { fnh3: '', cnh3: '' }, sec400: { fnh3: '', cnh3: '', hco3: '' }, finalOutlet: { fnh3: '', cnh3: '', hco3: '', pcl: '' }, notes: '' },
+  { id: 't19', time: '19:00', sec200: { fnh3: '', cnh3: '' }, sec400: { fnh3: '', cnh3: '', hco3: '' }, finalOutlet: { fnh3: '', cnh3: '', hco3: '', pcl: '' }, notes: '' },
+  { id: 't21', time: '21:00', sec200: { fnh3: '', cnh3: '' }, sec400: { fnh3: '', cnh3: '', hco3: '' }, finalOutlet: { fnh3: '', cnh3: '', hco3: '', pcl: '' }, notes: '' },
 ];
 
 function getSlotKey(row) {
@@ -70,6 +70,7 @@ function cleanRow(row) {
     sec200: { fnh3: '', cnh3: '' },
     sec400: { fnh3: '', cnh3: '', hco3: '' },
     finalOutlet: { fnh3: '', cnh3: '', hco3: '', pcl: '' },
+    notes: '',
   };
   if (!row || typeof row !== 'object') return cleaned;
 
@@ -77,6 +78,7 @@ function cleanRow(row) {
     const val = row[sec]?.[key];
     cleaned[sec][key] = val !== undefined && val !== null ? String(val).trim() : '';
   });
+  cleaned.notes = row.notes !== undefined && row.notes !== null ? String(row.notes).trim() : '';
   return cleaned;
 }
 
@@ -86,11 +88,13 @@ function flattenRow(row) {
     const val = row?.[sec]?.[key];
     flat[`${sec}_${key}`] = val !== undefined && val !== null ? String(val).trim() : '';
   });
+  flat.notes = row?.notes !== undefined && row?.notes !== null ? String(row.notes).trim() : '';
   return flat;
 }
 
 function isUnitEmpty(row) {
   if (!row || typeof row !== 'object') return true;
+  if (row.notes !== undefined && row.notes !== null && String(row.notes).trim() !== '') return false;
   return SEWER_PARAMS.every(([sec, key]) => {
     const val = row[sec]?.[key];
     return val === undefined || val === null || String(val).trim() === '';

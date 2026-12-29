@@ -69,7 +69,8 @@ function isSlotEmpty(slotObj) {
   if (!slotObj) return true;
   const filterEmpty = !slotObj.filter || String(slotObj.filter).trim() === '';
   const naclEmpty = slotObj.naclNa2co3 === undefined || slotObj.naclNa2co3 === null || String(slotObj.naclNa2co3).trim() === '';
-  return filterEmpty && naclEmpty;
+  const notesEmpty = slotObj.notes === undefined || slotObj.notes === null || String(slotObj.notes).trim() === '';
+  return filterEmpty && naclEmpty && notesEmpty;
 }
 
 function deriveBicarbonateLocks(existingDoc) {
@@ -413,6 +414,7 @@ function createBicarbonateRouter({ getNow = () => new Date() } = {}) {
           time: defRow.time,
           filter: incomingSlots[sk]?.filter ?? exRow?.filter ?? defRow.filter ?? '',
           naclNa2co3: incomingSlots[sk]?.naclNa2co3 ?? exRow?.naclNa2co3 ?? '',
+          notes: incRow?.notes !== undefined ? String(incRow.notes).trim() : (exRow?.notes ?? ''),
           isDefault: true,
         });
       });

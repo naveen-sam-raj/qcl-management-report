@@ -40,7 +40,8 @@ const PARAMETERS = [
   { key: 'mg', label: 'Mg %', unit: '%', colClass: 'min-w-[105px] border-r border-slate-800/50' },
   { key: 'so4', label: 'SO₄ %', unit: '%', colClass: 'min-w-[105px] border-r border-slate-800/50' },
   { key: 'ir', label: 'IR %', unit: '%', colClass: 'min-w-[105px] border-r border-slate-800/50' },
-  { key: 'h2o', label: 'H₂O %', unit: '%', colClass: 'min-w-[105px]' },
+  { key: 'h2o', label: 'H₂O %', unit: '%', colClass: 'min-w-[105px] border-r border-slate-800/50' },
+  { key: 'notes', label: 'NOTES', unit: '', isText: true, colClass: 'min-w-[170px]' },
 ];
 
 const ROWS = [
@@ -231,8 +232,17 @@ const PureSaltAnalysisPage = ({ plantId = 'acl' }) => {
           const record = records.find(r => r.date === date);
           
           if (record && record.rows) {
-            setData(record.rows);
-            setOriginalData(JSON.parse(JSON.stringify(record.rows)));
+            const merged = buildEmptyData();
+            Object.keys(merged).forEach((rk) => {
+              merged[rk] = { ...merged[rk], ...(record.rows[rk] || {}) };
+              Object.keys(merged[rk]).forEach((pk) => {
+                if (merged[rk][pk] === null || merged[rk][pk] === undefined) {
+                  merged[rk][pk] = '';
+                }
+              });
+            });
+            setData(merged);
+            setOriginalData(JSON.parse(JSON.stringify(merged)));
             setLockedShifts(record.lockedShifts || {});
             setEditedFields(record.editedFields || {});
           } else if (record && record.data && !Array.isArray(record.data)) {
@@ -276,7 +286,7 @@ const PureSaltAnalysisPage = ({ plantId = 'acl' }) => {
 
   // ── Real-time input change (Accepts exact values without limits/tolerances) ──
   const handleChange = useCallback((rowKey, paramKey, value) => {
-    if (!isValidDecimal(value)) return;
+    if (paramKey !== 'notes' && !isValidDecimal(value)) return;
     if (lockedShifts[rowKey] || lockedShifts[`${rowKey}Locked`]) return; // Prevent edit if locked
     if (rowKey === 'shift1' && (lockedShifts.shift2Saved || (lockedShifts.shift1Edits || 0) >= 1)) return;
     if (rowKey === 'shift2' && (!lockedShifts.shift1Saved || lockedShifts.shift3Saved || (lockedShifts.shift2Edits || 0) >= 1)) return;
@@ -316,10 +326,11 @@ const PureSaltAnalysisPage = ({ plantId = 'acl' }) => {
     }
     setDateError(false);
 
-    // Basic numeric check across all entered values
+    // Basic numeric check across all entered numeric values (skip 'notes' text field)
     let hasFormatError = false;
     Object.entries(data || {}).forEach(([rowKey, rowVals]) => {
       Object.entries(rowVals || {}).forEach(([paramKey, val]) => {
+        if (paramKey === 'notes') return;
         if (val !== '' && val !== null && val !== undefined) {
           const str = String(val).trim();
           if (!/^-?\d*\.?\d+$/.test(str) || isNaN(parseFloat(str))) {
@@ -334,9 +345,16 @@ const PureSaltAnalysisPage = ({ plantId = 'acl' }) => {
       return false;
     }
 
-    // Validate tolerance limits if enabled (flags out-of-limits without blocking DB save)
+    // Validate tolerance limits if enabled (strip 'notes' text field before numeric validation)
     if (PURE_SALT_LIMIT_VALIDATION_ENABLED) {
-      const datasetValidation = validateFullDataset(data, plantId, 'pure-salt');
+      const numericOnlyData = Object.fromEntries(
+        Object.entries(data || {}).map(([rk, rv]) => {
+          if (!rv || typeof rv !== 'object') return [rk, rv];
+          const { notes, ...rest } = rv;
+          return [rk, rest];
+        })
+      );
+      const datasetValidation = validateFullDataset(numericOnlyData, plantId, 'pure-salt');
       if (datasetValidation.hasFormatError) {
         showToast('Please ensure all entered parameter values are valid numbers.', 'error');
         return false;
@@ -399,7 +417,7 @@ const PureSaltAnalysisPage = ({ plantId = 'acl' }) => {
       if (oldRow && !newRow) return false;
       return Object.keys(newRow).some(k => {
         let oldVal = oldRow[k];
-        if (oldVal === undefined) oldVal = null;
+        if (oldVal === undefined || oldVal === '') oldVal = null;
         let newVal = newRow[k];
         if (newVal === undefined || newVal === '') newVal = null;
         return String(oldVal) !== String(newVal);
@@ -473,8 +491,11 @@ const PureSaltAnalysisPage = ({ plantId = 'acl' }) => {
           r.key,
           Object.fromEntries(
             PARAMETERS.map((p) => {
-              const val = data[r.key][p.key];
-              return [p.key, val !== '' ? parseFloat(val) : null];
+              const val = data[r.key]?.[p.key];
+              if (p.isText) {
+                return [p.key, val !== undefined && val !== null ? String(val).trim() : ''];
+              }
+              return [p.key, val !== '' && val !== undefined && val !== null ? parseFloat(val) : null];
             })
           ),
         ])
@@ -680,16 +701,17 @@ const PureSaltAnalysisPage = ({ plantId = 'acl' }) => {
 
                     {/* Parameter input cells (Tolerance / Limit Validation) */}
                     {PARAMETERS.map((param) => {
-                      const cellVal = data[row.key][param.key];
-                      const limit = getCellLimit(plantId, 'pure-salt', row.key, param.key);
-                      const validation = validateCellValue(cellVal, limit);
+                      const cellVal = data[row.key]?.[param.key] ?? '';
+                      const isTextField = Boolean(param.isText);
+                      const limit = isTextField ? null : getCellLimit(plantId, 'pure-salt', row.key, param.key);
+                      const validation = isTextField ? { isOutOfLimit: false } : validateCellValue(cellVal, limit);
                       const isOutOfLimit = validation.isOutOfLimit;
                       const hasValue = cellVal !== '' && cellVal !== null && cellVal !== undefined;
 
                       return (
                         <td key={param.key} className="px-3 py-2 text-center align-top">
                           <div className="flex flex-col items-center justify-start min-h-[50px]">
-                            <div className="relative w-full max-w-[98px]">
+                            <div className={`relative w-full ${isTextField ? 'max-w-[170px]' : 'max-w-[98px]'}`}>
                               {(() => {
                                 const isShift = ['shift1', 'shift2', 'shift3'].includes(row.key);
                                 let isDisabled;
@@ -712,14 +734,14 @@ const PureSaltAnalysisPage = ({ plantId = 'acl' }) => {
                                   <input
                                     id={`psa-input-${row.key}-${param.key}`}
                                     type="text"
-                                    inputMode="decimal"
+                                    inputMode={isTextField ? 'text' : 'decimal'}
                                     readOnly={isDisabled}
                                     disabled={isDisabled}
                                     value={cellVal}
                                     onChange={(e) =>
                                       !isViewOnly && handleChange(row.key, param.key, e.target.value)
                                     }
-                                    placeholder={isDisabled ? '—' : '0.00'}
+                                    placeholder={isDisabled ? '—' : isTextField ? 'Reason / note...' : '0.00'}
                                     title={
                                       limit
                                         ? isOutOfLimit

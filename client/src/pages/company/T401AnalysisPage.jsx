@@ -137,7 +137,7 @@ const buildEmptyData = () =>
       Object.fromEntries(
         SHIFTS.map((s) => [
           s.key,
-          Object.fromEntries(PARAMETERS.map((p) => [p.key, ""])),
+          { ...Object.fromEntries(PARAMETERS.map((p) => [p.key, ""])), notes: "" },
         ])
       ),
     ])
@@ -279,6 +279,7 @@ const T401AnalysisPage = ({ plantId = "sa" }) => {
                     const val = sSource[p.key];
                     populated[unit.key][shift.key][p.key] = val !== null && val !== undefined ? String(val) : '';
                   });
+                  populated[unit.key][shift.key].notes = sSource.notes !== null && sSource.notes !== undefined ? String(sSource.notes) : '';
                 });
               });
               setData(populated);
@@ -316,7 +317,7 @@ const T401AnalysisPage = ({ plantId = "sa" }) => {
   // ── Input Changes ──
   const handleCellChange = useCallback((unitKey, shiftKey, paramKey, value) => {
     if (isShiftDisabled(unitKey, shiftKey)) return;
-    if (!isValidDecimal(value)) return;
+    if (paramKey !== "notes" && !isValidDecimal(value)) return;
 
     setData((prev) => ({
       ...prev,
@@ -385,7 +386,7 @@ const T401AnalysisPage = ({ plantId = "sa" }) => {
   const isShiftDiff = (oldShift, newShift) => {
     if (!oldShift && newShift) return true;
     if (oldShift && !newShift) return false;
-    return PARAMETERS.some((p) => isParamDiff(oldShift?.[p.key], newShift?.[p.key]));
+    return PARAMETERS.some((p) => isParamDiff(oldShift?.[p.key], newShift?.[p.key])) || isParamDiff(oldShift?.notes, newShift?.notes);
   };
 
   // ── Pre-Save Click & Modal Prompt ──
@@ -732,6 +733,10 @@ const T401AnalysisPage = ({ plantId = "sa" }) => {
                         </th>
                       );
                     })}
+                    <th className="pb-1 text-center font-extrabold text-[10px] text-slate-700 min-w-[110px]">
+                      <div className="font-bold text-blue-700 leading-tight">NOTES</div>
+                      <div className="text-[8.5px] text-slate-500 font-semibold tracking-tight leading-none mt-0.5">Reason</div>
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -863,6 +868,26 @@ const T401AnalysisPage = ({ plantId = "sa" }) => {
                             </td>
                           );
                         })}
+                        <td className="py-0.5 px-0.5 text-center align-middle">
+                          <input
+                            id={`t401-input-${unit.key}-${shift.key}-notes`}
+                            type="text"
+                            inputMode="text"
+                            value={data[unit.key][shift.key]?.notes ?? ""}
+                            disabled={isDisabled}
+                            placeholder={isDisabled ? "—" : "Reason..."}
+                            onChange={(e) => handleCellChange(unit.key, shift.key, "notes", e.target.value)}
+                            title="Optional reason / note if values cannot be entered"
+                            className={`w-full min-w-[100px] px-1.5 py-0.5 h-6 text-[10px] font-bold text-center rounded-md transition-all focus:outline-none shadow-2xs ${
+                              isDisabled
+                                ? "bg-slate-100/90 text-slate-500 border border-slate-200 cursor-not-allowed"
+                                : (data[unit.key][shift.key]?.notes ?? "") !== ""
+                                ? "border-2 border-blue-500 bg-blue-50/60 text-blue-900 focus:ring-1 focus:ring-blue-200"
+                                : "border border-slate-300 bg-white hover:border-slate-400 focus:border-blue-600 focus:ring-1 focus:ring-blue-100 text-slate-800"
+                            }`}
+                            aria-label={`Option ${unit.option} Shift ${shift.label} Notes`}
+                          />
+                        </td>
                       </tr>
                     );
                   })}
