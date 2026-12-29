@@ -70,6 +70,7 @@ export const SA_TK419_LIMITS = {
 const PARAMETERS = [
   { key: 'fnh3', label: 'FNH₃', formula: 'Free Ammonia (FNH₃)', placeholder: '2.08', hasLimit: true },
   { key: 'cnh3', label: 'CNH₃', formula: 'Combined Ammonia (CNH₃)', placeholder: '4.06', hasLimit: true },
+  { key: 'notes', label: 'NOTES', formula: 'Reason / Note', placeholder: 'Reason / note...', hasLimit: false, isText: true },
 ];
 
 const SHIFTS = [
@@ -260,7 +261,7 @@ const TK419SCTankAnalysisPage = ({ plantId = 'sa' }) => {
 
   // ── Cell Value Change Handler ──
   const handleCellChange = useCallback((shiftKey, paramKey, value) => {
-    if (!isValidDecimal(value)) return;
+    if (paramKey !== 'notes' && !isValidDecimal(value)) return;
     if (isShiftDisabled(shiftKey)) return;
 
     setData((prev) => ({
@@ -299,6 +300,7 @@ const TK419SCTankAnalysisPage = ({ plantId = 'sa' }) => {
 
     SHIFTS.forEach((s) => {
       PARAMETERS.forEach((p) => {
+        if (p.isText) return;
         const val = data[s.key]?.[p.key];
         if (val !== '' && val !== null && val !== undefined) {
           const num = Number(val);
@@ -321,6 +323,7 @@ const TK419SCTankAnalysisPage = ({ plantId = 'sa' }) => {
     return PARAMETERS.some((p) => {
       let oldVal = oldShift?.[p.key] ?? null;
       let newVal = newShift?.[p.key] ?? null;
+      if (oldVal === '') oldVal = null;
       if (newVal === '') newVal = null;
       if (oldVal !== null && newVal !== null && !isNaN(Number(oldVal)) && !isNaN(Number(newVal))) {
         return Number(oldVal) !== Number(newVal);
@@ -683,17 +686,17 @@ const TK419SCTankAnalysisPage = ({ plantId = 'sa' }) => {
                   Shift / Schedule
                 </th>
                 {PARAMETERS.map((param) => {
-                  const limit = SA_TK419_LIMITS[param.key];
+                  const limit = !param.isText ? SA_TK419_LIMITS[param.key] : null;
                   return (
                     <th
                       key={param.key}
-                      className="py-3 px-4 text-center border-r border-slate-800 min-w-[140px] last:border-r-0"
+                      className={`py-3 px-4 text-center border-r border-slate-800 ${param.isText ? 'min-w-[170px]' : 'min-w-[140px]'} last:border-r-0`}
                     >
                       <div className="font-extrabold text-indigo-300 text-xs">
                         {param.label}
                       </div>
                       <div className="text-[10px] text-slate-300 font-medium normal-case tracking-normal">
-                        Kgm/m³
+                        {param.isText ? 'Reason / Note' : 'Kgm/m³'}
                       </div>
                       {limit && (
                         <div className="mt-1 inline-block text-[10px] bg-slate-800 text-indigo-200 px-2 py-0.5 rounded border border-slate-700 font-semibold">
@@ -735,14 +738,15 @@ const TK419SCTankAnalysisPage = ({ plantId = 'sa' }) => {
                     {PARAMETERS.map((param) => {
                       const fieldKey = `${shift.key}_${param.key}`;
                       const cellVal = data[shift.key]?.[param.key] ?? '';
+                      const isTextField = Boolean(param.isText);
                       const hasValue = cellVal !== '' && cellVal !== null && cellVal !== undefined;
-                      const limit = getCellLimit('sa', 'tk419', shift.key, param.key) || SA_TK419_LIMITS[param.key];
-                      const validation = validateCellValue(cellVal, limit);
+                      const limit = isTextField ? null : (getCellLimit('sa', 'tk419', shift.key, param.key) || SA_TK419_LIMITS[param.key]);
+                      const validation = isTextField ? { isOutOfLimit: false, isNormal: false } : validateCellValue(cellVal, limit);
                       const isOutOfLimit = validation.isOutOfLimit;
                       const isNormal = validation.isNormal;
-                      const isFormatError = !!errors[fieldKey];
+                      const isFormatError = !isTextField && !!errors[fieldKey];
 
-                      const isEdited = Boolean(
+                      const isEdited = !isTextField && Boolean(
                         editedFields && (editedFields[fieldKey] || (editedFields.get && editedFields.get(fieldKey)))
                       );
 
@@ -751,19 +755,21 @@ const TK419SCTankAnalysisPage = ({ plantId = 'sa' }) => {
                           key={param.key}
                           className="py-3 px-4 border-r border-slate-100 last:border-r-0 text-center align-top"
                         >
-                          <div className="flex flex-col items-center justify-start min-h-[62px] max-w-[140px] mx-auto">
+                          <div className={`flex flex-col items-center justify-start min-h-[62px] ${isTextField ? 'max-w-[180px]' : 'max-w-[140px]'} mx-auto`}>
                             <div className="relative w-full">
                               <input
                                 id={`tk419-input-${shift.key}-${param.key}`}
                                 type="text"
-                                inputMode="decimal"
+                                inputMode={isTextField ? 'text' : 'decimal'}
                                 readOnly={isDisabled}
                                 disabled={isDisabled}
                                 value={cellVal}
                                 onChange={(e) => !isViewOnly && handleCellChange(shift.key, param.key, e.target.value)}
                                 placeholder={isDisabled ? '—' : param.placeholder}
                                 title={
-                                  limit
+                                  isTextField
+                                    ? 'Optional reason / note if values cannot be entered'
+                                    : limit
                                     ? isOutOfLimit
                                       ? `OUT OF LIMIT: ${cellVal} Kgm/m³ (Allowed: ${limit.formattedRange})`
                                       : hasValue
@@ -771,7 +777,7 @@ const TK419SCTankAnalysisPage = ({ plantId = 'sa' }) => {
                                       : `Allowed range: ${limit.formattedRange}`
                                     : param.label
                                 }
-                                className={`w-full text-center font-mono text-sm font-bold py-1.5 px-2.5 rounded-lg border transition shadow-2xs focus:outline-none ${
+                                className={`w-full text-center ${isTextField ? 'text-xs' : 'font-mono text-sm'} font-bold py-1.5 px-2.5 rounded-lg border transition shadow-2xs focus:outline-none ${
                                   isDisabled
                                     ? isOutOfLimit
                                       ? 'bg-rose-50 text-rose-900 border-rose-300 font-black cursor-default select-text'

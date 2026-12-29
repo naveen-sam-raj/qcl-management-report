@@ -45,13 +45,13 @@ const TIME_TO_SLOT_200 = {
 };
 
 const CW_NUMERIC_FIELDS = ['ph', 'frc', 'cl', 'opo4', 'turbidity', 'tds', 'fe', 'sio2', 'alk', 'so4', 'th', 'cah', 'mgh'];
-const CW_ALL_FIELDS = ['ph', 'frc', 'cl', 'opo4', 'turbidity', 'tds', 'fe', 'sio2', 'alk', 'so4', 'th', 'cah', 'mgh', 'ammn'];
+const CW_ALL_FIELDS = ['ph', 'frc', 'cl', 'opo4', 'turbidity', 'tds', 'fe', 'sio2', 'alk', 'so4', 'th', 'cah', 'mgh', 'ammn', 'notes'];
 
 const CW200_NUMERIC_FIELDS = ['ph', 'frc', 'opo4', 'cl'];
-const CW200_ALL_FIELDS = ['ph', 'frc', 'opo4', 'cl'];
+const CW200_ALL_FIELDS = ['ph', 'frc', 'opo4', 'cl', 'notes'];
 
-const emptyRowCW = { ph: '', frc: '', cl: '', opo4: '', turbidity: '', tds: '', fe: '', sio2: '', alk: '', so4: '', th: '', cah: '', mgh: '', ammn: '' };
-const emptyRow200 = { ph: '', frc: '', opo4: '', cl: '' };
+const emptyRowCW = { ph: '', frc: '', cl: '', opo4: '', turbidity: '', tds: '', fe: '', sio2: '', alk: '', so4: '', th: '', cah: '', mgh: '', ammn: '', notes: '' };
+const emptyRow200 = { ph: '', frc: '', opo4: '', cl: '', notes: '' };
 
 const DEFAULT_READINGS_DAY = [
   { id: 't07', time: '07:00', ...emptyRowCW },

@@ -18,7 +18,7 @@ const ANALYSIS_TYPES = [
 ];
 const PLANT_CODES = ['SA', 'SA Plant', 'SA PLANT'];
 const SHIFT_KEYS = ['shift1', 'shift2', 'shift3'];
-const SHIFT_PARAMS = ['na2co3', 'nacl', 'fe', 'na2so4', 'vm', 'ir', 'bd', 'turbidity'];
+const SHIFT_PARAMS = ['na2co3', 'nacl', 'fe', 'na2so4', 'vm', 'ir', 'bd', 'turbidity', 'notes'];
 
 const SHIFT_DISPLAY_NAMES = {
   shift1: 'SHIFT 1',

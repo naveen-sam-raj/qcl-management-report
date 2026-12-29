@@ -56,7 +56,16 @@ const PARAMETERS = [
     tolerance: '±50 PPM',
     range: '250–350 PPM',
     placeholder: '300',
-    colClass: 'min-w-[160px]',
+    colClass: 'min-w-[160px] border-r border-slate-800/50',
+  },
+  {
+    key: 'notes',
+    label: 'NOTES',
+    formula: 'Reason / Note',
+    unit: '',
+    placeholder: 'Reason / note...',
+    isText: true,
+    colClass: 'min-w-[170px]',
   },
 ];
 
@@ -248,7 +257,7 @@ const OutletAnalysisPage = ({ plantId = 'co2' }) => {
 
   const handleChange = useCallback(
     (rowKey, paramKey, value) => {
-      if (!isValidDecimal(value)) return;
+      if (paramKey !== 'notes' && !isValidDecimal(value)) return;
       if (isShiftDisabled(rowKey)) return;
 
       setData((prev) => ({
@@ -286,6 +295,7 @@ const OutletAnalysisPage = ({ plantId = 'co2' }) => {
 
     SHIFT_ROWS.forEach((row) => {
       PARAMETERS.forEach((p) => {
+        if (p.isText) return;
         const val = data[row.key]?.[p.key];
         if (val !== '' && val !== null && val !== undefined) {
           const num = Number(val);
@@ -307,6 +317,7 @@ const OutletAnalysisPage = ({ plantId = 'co2' }) => {
     return PARAMETERS.some((p) => {
       let oldVal = oldShift?.[p.key] ?? null;
       let newVal = newShift?.[p.key] ?? null;
+      if (oldVal === '') oldVal = null;
       if (newVal === '') newVal = null;
       if (oldVal !== null && newVal !== null && !isNaN(Number(oldVal)) && !isNaN(Number(newVal))) {
         return Number(oldVal) !== Number(newVal);
@@ -402,6 +413,7 @@ const OutletAnalysisPage = ({ plantId = 'co2' }) => {
           Object.fromEntries(
             PARAMETERS.map((p) => {
               const val = data[s.key]?.[p.key];
+              if (p.isText) return [p.key, val !== null && val !== undefined ? String(val).trim() : ''];
               return [
                 p.key,
                 val !== '' && val !== null && val !== undefined ? parseFloat(val) : null,
@@ -622,7 +634,7 @@ const OutletAnalysisPage = ({ plantId = 'co2' }) => {
                   STATUS
                 </th>
                 {PARAMETERS.map((p, idx) => {
-                  const limit = getCellLimit('co2', 'outlet', 'shift1', p.key);
+                  const limit = p.isText ? null : getCellLimit('co2', 'outlet', 'shift1', p.key);
                   return (
                     <th
                       key={p.key}
@@ -671,31 +683,34 @@ const OutletAnalysisPage = ({ plantId = 'co2' }) => {
                     {PARAMETERS.map((param) => {
                       const fieldKey = `${row.key}_${param.key}`;
                       const cellVal = data[row.key]?.[param.key] ?? '';
+                      const isTextField = Boolean(param.isText);
                       const hasValue = cellVal !== '' && cellVal !== null && cellVal !== undefined;
-                      const limit = getCellLimit('co2', 'outlet', row.key, param.key);
-                      const validation = validateCellValue(cellVal, limit);
+                      const limit = isTextField ? null : getCellLimit('co2', 'outlet', row.key, param.key);
+                      const validation = isTextField ? { isOutOfLimit: false, isNormal: false } : validateCellValue(cellVal, limit);
                       const isOutOfLimit = validation.isOutOfLimit;
                       const isNormal = validation.isNormal;
-                      const isFormatError = !!errors[fieldKey];
-                      const isFieldEdited = Boolean(editedFields[fieldKey]);
+                      const isFormatError = !isTextField && !!errors[fieldKey];
+                      const isFieldEdited = !isTextField && Boolean(editedFields[fieldKey]);
 
                       return (
                         <td
                           key={param.key}
                           className="py-3 px-4 border-r border-slate-100 last:border-r-0 text-center align-top"
                         >
-                          <div className="flex flex-col items-center justify-start min-h-[58px] max-w-[160px] mx-auto">
+                          <div className={`flex flex-col items-center justify-start min-h-[58px] ${isTextField ? 'max-w-[180px]' : 'max-w-[160px]'} mx-auto`}>
                             <div className="relative w-full">
                               <input
                                 id={`outlet-input-${row.key}-${param.key}`}
                                 type="text"
-                                inputMode="decimal"
+                                inputMode={isTextField ? 'text' : 'decimal'}
                                 value={cellVal}
-                                placeholder={param.placeholder}
+                                placeholder={disabled ? '—' : param.placeholder}
                                 disabled={disabled}
                                 onChange={(e) => handleChange(row.key, param.key, e.target.value)}
                                 title={
-                                  limit
+                                  isTextField
+                                    ? 'Optional reason / note if values cannot be entered'
+                                    : limit
                                     ? isOutOfLimit
                                       ? `OUT OF LIMIT: ${cellVal} ${limit.unit} (Allowed: ${limit.formattedRange})`
                                       : hasValue
@@ -703,7 +718,7 @@ const OutletAnalysisPage = ({ plantId = 'co2' }) => {
                                       : `Allowed range: ${limit.formattedRange}`
                                     : ''
                                 }
-                                className={`w-full text-center font-mono text-sm font-bold py-1.5 px-2.5 rounded-lg border transition shadow-2xs focus:outline-none ${
+                                className={`w-full text-center ${isTextField ? 'text-xs' : 'font-mono text-sm'} font-bold py-1.5 px-2.5 rounded-lg border transition shadow-2xs focus:outline-none ${
                                   disabled
                                     ? 'bg-slate-100 text-slate-500 border-slate-200 cursor-not-allowed select-none'
                                     : isOutOfLimit

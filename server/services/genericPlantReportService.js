@@ -105,17 +105,17 @@ const METADATA_KEYS = new Set([
  */
 function formatCellValue(val, context = null) {
   if (val === null || val === undefined || val === '') {
-    return '*';
+    return '';
   }
   if (typeof val === 'number') {
-    return isNaN(val) ? '*' : val;
+    return isNaN(val) ? '' : val;
   }
   if (typeof val === 'boolean') {
     return String(val);
   }
   if (typeof val === 'string') {
     const trimmed = val.trim();
-    if (!trimmed) return '*';
+    if (!trimmed) return '';
     const num = Number(trimmed);
     if (!isNaN(num)) return num;
     return trimmed;
@@ -124,7 +124,7 @@ function formatCellValue(val, context = null) {
     const at = context?.analysisType || 'Analysis';
     const key = context?.key || 'unknown';
     console.warn(`[Report Service] Unexpected nested object in cell for ${at} key: ${key}`, val);
-    return '*';
+    return '';
   }
   return String(val);
 }
@@ -1106,8 +1106,8 @@ function getCellEditInfo(data, rowKey, colKey, dataObj = null, context = null) {
 
   if (matchingEntries.length > 0) {
     const lines = matchingEntries.map((e) => {
-      const oldStr = e.oldValue !== undefined && e.oldValue !== null ? e.oldValue : '*';
-      const newStr = e.newValue !== undefined && e.newValue !== null ? e.newValue : '*';
+      const oldStr = e.oldValue !== undefined && e.oldValue !== null ? e.oldValue : '';
+      const newStr = e.newValue !== undefined && e.newValue !== null ? e.newValue : '';
       const byStr = e.editedBy ? ` by ${e.editedBy}` : '';
       const timeStr = e.timestamp ? `, ${formatTimestampIST(e.timestamp)}` : '';
       return `Edited (old ${oldStr} -> new ${newStr})${byStr}${timeStr}`;
@@ -1372,6 +1372,15 @@ function renderTableBlock(
     labelConfig.columns.some((c) => (c.unit !== null && c.unit !== undefined && c.unit !== '') || (c.range !== null && c.range !== undefined && c.range !== ''))
   );
 
+  // Ensure NOTES column is included at the end of every analysis table if any row has notes
+  const hasAnyNotes =
+    Array.isArray(rowEntries) &&
+    rowEntries.some((r) => r.dataObj && r.dataObj.notes !== undefined && r.dataObj.notes !== null && String(r.dataObj.notes).trim() !== '');
+  const hasNotesCol = columns.some((c) => c.key === 'notes');
+  const effectiveColumns = hasAnyNotes && !hasNotesCol
+    ? [...columns, { key: 'notes', label: 'NOTES', unit: '', range: '' }]
+    : columns;
+
   // Header row 1: Parameter labels
   const headerRow = sheet.getRow(currentRow);
   headerRow.height = 30;
@@ -1379,7 +1388,7 @@ function renderTableBlock(
   col1.value = 'SHIFT / SAMPLE / TIME';
   applyHeaderStyle(col1);
 
-  columns.forEach((col, idx) => {
+  effectiveColumns.forEach((col, idx) => {
     const cell = headerRow.getCell(idx + 2);
     cell.value = col.label;
     applyHeaderStyle(cell);
@@ -1395,9 +1404,9 @@ function renderTableBlock(
     subCol1.value = 'Unit & Range';
     applySubHeaderStyle(subCol1);
 
-    columns.forEach((col, idx) => {
+    effectiveColumns.forEach((col, idx) => {
       const cell = subHeaderRow.getCell(idx + 2);
-      let subText = '*';
+      let subText = '';
       if (col.range && col.unit) {
         subText = `${col.range} ${col.unit}`;
       } else if (col.range) {
@@ -1413,6 +1422,7 @@ function renderTableBlock(
   }
 
   // Data rows
+  const dataStartRow = currentRow;
   rowEntries.forEach(({ rowKey, label, dataObj }) => {
     const dRow = sheet.getRow(currentRow);
     dRow.height = 22;
@@ -1426,7 +1436,7 @@ function renderTableBlock(
     labelCell.value = finalLabel;
     applyDataCellStyle(labelCell, true);
 
-    columns.forEach((col, idx) => {
+    effectiveColumns.forEach((col, idx) => {
       const cell = dRow.getCell(idx + 2);
       const val = formatCellValue(dataObj ? dataObj[col.key] : null, {
         analysisType: sectionTitle || 'Analysis',
@@ -1436,7 +1446,7 @@ function renderTableBlock(
       const isMissing = val === '*';
 
       const mark = cellMarks ? cellMarks[col.key] : null;
-      const isOol = Boolean(mark?.isOutOfLimit);
+      const isOol = col.key !== 'notes' && Boolean(mark?.isOutOfLimit);
       const isEd = Boolean(mark?.isEdited);
 
       applyDataCellStyle(cell, false, isMissing, isOol, isEd);
@@ -1449,7 +1459,41 @@ function renderTableBlock(
     currentRow++;
   });
 
-  return { nextRow: currentRow + 1, colsCount: columns.length + 1 };
+  // Auto AVERAGE summary row for every analysis table
+  if (rowEntries.length > 0) {
+    const dataEndRow = currentRow - 1;
+    const avgRow = sheet.getRow(currentRow);
+    avgRow.height = 24;
+
+    const avgLabelCell = avgRow.getCell(1);
+    avgLabelCell.value = 'AVERAGE';
+    avgLabelCell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF1E3A8A' } };
+    avgLabelCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDBEAFE' } };
+    avgLabelCell.alignment = { vertical: 'middle', horizontal: 'center' };
+    avgLabelCell.border = THIN_BLACK_BORDER;
+
+    effectiveColumns.forEach((col, idx) => {
+      const colNum = idx + 2;
+      const cell = avgRow.getCell(colNum);
+      if (col.key === 'notes') {
+        cell.value = '';
+      } else {
+        const colLetter = sheet.getColumn(colNum).letter;
+        cell.value = {
+          formula: `IFERROR(ROUND(AVERAGE(${colLetter}${dataStartRow}:${colLetter}${dataEndRow}),2),"")`,
+        };
+        cell.numFmt = '0.00';
+      }
+      cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF1E3A8A' } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDBEAFE' } };
+      cell.alignment = { vertical: 'middle', horizontal: 'center' };
+      cell.border = THIN_BLACK_BORDER;
+    });
+
+    currentRow++;
+  }
+
+  return { nextRow: currentRow + 1, colsCount: effectiveColumns.length + 1 };
 }
 
 /**
@@ -1842,7 +1886,7 @@ function renderAnalysisSheet({
           groupParamsMap.get(grp).forEach((pk) => {
             flatDataObj[`${grp}__${pk}`] = (grpObj[pk] !== undefined && grpObj[pk] !== null && grpObj[pk] !== '')
               ? grpObj[pk]
-              : '*';
+              : '';
           });
         });
 
@@ -4574,7 +4618,7 @@ async function generateOverallReportWorkbook({ from, to, user = null }) {
         const rec = col.dateRecordsMap[dateStr];
 
         if (!rec) {
-          cell.value = '*';
+          cell.value = '';
           applyDataCellStyle(cell, false, true, false, false);
           continue;
         }
@@ -4586,7 +4630,7 @@ async function generateOverallReportWorkbook({ from, to, user = null }) {
           const editNote = res?.editNote || null;
 
           if (!isNonEmptyValue(rawVal)) {
-            cell.value = '*';
+            cell.value = '';
             applyDataCellStyle(cell, false, true, false, false);
           } else {
             const num = Number(rawVal);
@@ -4603,7 +4647,7 @@ async function generateOverallReportWorkbook({ from, to, user = null }) {
             }
           }
         } catch {
-          cell.value = '*';
+          cell.value = '';
           applyDataCellStyle(cell, false, true, false, false);
         }
       }
@@ -4854,7 +4898,7 @@ async function generateOverallReportWorkbook({ from, to, user = null }) {
 
             // Col 2: TIME (Clean HH:MM)
             const c2 = row.getCell(2);
-            c2.value = item._formattedTime || item.time || '*';
+            c2.value = item._formattedTime || item.time || '';
             applyDataCellStyle(c2, true);
 
             // Col 3: SHIFT
@@ -4873,7 +4917,7 @@ async function generateOverallReportWorkbook({ from, to, user = null }) {
               }
 
               if (!isNonEmptyValue(rawVal)) {
-                cell.value = '*';
+                cell.value = '';
                 applyDataCellStyle(cell, false, true, false, false);
               } else {
                 const num = Number(rawVal);
@@ -4941,7 +4985,7 @@ async function generateOverallReportWorkbook({ from, to, user = null }) {
               const rawVal = slotObj[col.key];
 
               if (!isNonEmptyValue(rawVal)) {
-                cell.value = '*';
+                cell.value = '';
                 applyDataCellStyle(cell, false, true, false, false);
               } else {
                 const num = Number(rawVal);

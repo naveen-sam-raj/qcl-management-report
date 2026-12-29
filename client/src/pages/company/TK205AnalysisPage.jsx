@@ -90,10 +90,11 @@ export const TK205_LIMITS = {
 };
 
 const PARAMETERS = [
-  { key: 'fnh3', label: 'FNH₃', unit: 'Kgm/m³', colClass: 'min-w-[130px] border-r border-slate-800/50' },
-  { key: 'cnh3', label: 'CNH₃', unit: 'Kgm/m³', colClass: 'min-w-[130px] border-r border-slate-800/50' },
-  { key: 'tcl',  label: 'TCl',  unit: 'Kgm/m³', colClass: 'min-w-[130px] border-r border-slate-800/50' },
-  { key: 'pcl',  label: 'PCl',  unit: 'Kgm/m³', colClass: 'min-w-[130px]' },
+  { key: 'fnh3',  label: 'FNH₃',  unit: 'Kgm/m³', colClass: 'min-w-[130px] border-r border-slate-800/50' },
+  { key: 'cnh3',  label: 'CNH₃',  unit: 'Kgm/m³', colClass: 'min-w-[130px] border-r border-slate-800/50' },
+  { key: 'tcl',   label: 'TCl',   unit: 'Kgm/m³', colClass: 'min-w-[130px] border-r border-slate-800/50' },
+  { key: 'pcl',   label: 'PCl',   unit: 'Kgm/m³', colClass: 'min-w-[130px] border-r border-slate-800/50' },
+  { key: 'notes', label: 'NOTES', unit: '', isText: true, colClass: 'min-w-[170px]' },
 ];
 
 const UNITS_ORDER = ['t07', 't09', 't11', 't13', 't15', 't17', 't19', 't21', 't23', 't01', 't03', 't05'];
@@ -356,7 +357,7 @@ const TK205AnalysisPage = ({ plantId = 'acl' }) => {
 
   // ── Real-time input change ──
   const handleChange = useCallback((rowKey, paramKey, value) => {
-    if (!isValidDecimal(value)) return;
+    if (paramKey !== 'notes' && !isValidDecimal(value)) return;
     if (isSlotDisabled(rowKey)) return;
 
     setData((prev) => ({
@@ -394,6 +395,7 @@ const TK205AnalysisPage = ({ plantId = 'acl' }) => {
 
     TIME_SLOTS.forEach((r) => {
       PARAMETERS.forEach((p) => {
+        if (p.isText) return;
         const val = data[r.key]?.[p.key];
         if (val !== '' && val !== null && val !== undefined && isNaN(Number(val))) {
           newErrors[`${r.key}_${p.key}`] = 'Numbers only';
@@ -487,6 +489,9 @@ const TK205AnalysisPage = ({ plantId = 'acl' }) => {
           Object.fromEntries(
             PARAMETERS.map((p) => {
               const val = data[r.key]?.[p.key];
+              if (p.isText) {
+                return [p.key, val !== null && val !== undefined ? String(val).trim() : ''];
+              }
               return [p.key, val !== '' && val !== null && val !== undefined ? parseFloat(val) : null];
             })
           ),
@@ -730,11 +735,12 @@ const TK205AnalysisPage = ({ plantId = 'acl' }) => {
                     {PARAMETERS.map((param) => {
                       const fieldKey = `${row.key}_${param.key}`;
                       const cellVal = data[row.key]?.[param.key] ?? '';
-                      const isFormatError = !!errors[fieldKey];
+                      const isTextField = Boolean(param.isText);
+                      const isFormatError = !isTextField && !!errors[fieldKey];
                       const formatErrorMessage = errors[fieldKey];
 
-                      const limit = getCellLimit(plantId, 'tk205', row.key, param.key);
-                      const validation = validateCellValue(cellVal, limit);
+                      const limit = isTextField ? null : getCellLimit(plantId, 'tk205', row.key, param.key);
+                      const validation = isTextField ? { isOutOfLimit: false } : validateCellValue(cellVal, limit);
                       const isOutOfLimit = validation.isOutOfLimit;
                       const hasValue = cellVal !== '' && cellVal !== null && cellVal !== undefined;
 
@@ -745,18 +751,18 @@ const TK205AnalysisPage = ({ plantId = 'acl' }) => {
                       return (
                         <td key={param.key} className="px-4 py-2.5 text-center align-top">
                           <div className="flex flex-col items-center justify-start min-h-[58px]">
-                            <div className="relative w-full max-w-[115px]">
+                            <div className={`relative w-full ${isTextField ? 'max-w-[170px]' : 'max-w-[115px]'}`}>
                               <input
                                 id={`tk205-input-${row.key}-${param.key}`}
                                 type="text"
-                                inputMode="decimal"
+                                inputMode={isTextField ? 'text' : 'decimal'}
                                 readOnly={isDisabled}
                                 disabled={isDisabled}
                                 value={cellVal}
                                 onChange={(e) =>
                                   !isViewOnly && handleChange(row.key, param.key, e.target.value)
                                 }
-                                placeholder={isDisabled ? '—' : '0.00'}
+                                placeholder={isDisabled ? '—' : isTextField ? 'Reason / note...' : '0.00'}
                                 title={
                                   limit
                                     ? isOutOfLimit

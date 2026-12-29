@@ -11,7 +11,7 @@ const {
 const { getOperatingDateIST } = require('../utils/operatingDate');
 
 const SLOT_KEYS = ['dm_water', 'a_unit'];
-const USER_FIELDS = ['ph', 'cond', 'th', 'alk', 'sio2'];
+const USER_FIELDS = ['ph', 'cond', 'th', 'alk', 'sio2', 'notes'];
 const NUMERIC_FIELDS = ['ph', 'cond', 'alk', 'sio2'];
 
 const CANONICAL_PLANT_CODE = 'OFFSITE';
@@ -30,6 +30,7 @@ const DEFAULT_READINGS = [
     th: '',
     alk: '',
     sio2: '',
+    notes: '',
     p: '0',
     m: '0',
     isDefault: true,
@@ -43,6 +44,7 @@ const DEFAULT_READINGS = [
     th: '',
     alk: '',
     sio2: '',
+    notes: '',
     p: '0',
     m: '0',
     isDefault: true,

@@ -45,6 +45,15 @@ const PARAMETERS = [
     placeholder: '0.20',
     colClass: 'min-w-[180px]',
   },
+  {
+    key: 'notes',
+    label: 'NOTES',
+    formula: 'Reason / Note',
+    unit: '',
+    placeholder: 'Reason / note...',
+    isText: true,
+    colClass: 'min-w-[170px]',
+  },
 ];
 
 const SHIFT_ROWS = [
@@ -231,7 +240,7 @@ const P1256AnalysisPage = ({ plantId = 'co2' }) => {
 
   const handleChange = useCallback(
     (rowKey, paramKey, value) => {
-      if (!isValidDecimal(value)) return;
+      if (paramKey !== 'notes' && !isValidDecimal(value)) return;
       if (isShiftDisabled(rowKey)) return;
 
       setData((prev) => ({
@@ -269,6 +278,7 @@ const P1256AnalysisPage = ({ plantId = 'co2' }) => {
 
     SHIFT_ROWS.forEach((row) => {
       PARAMETERS.forEach((p) => {
+        if (p.isText) return;
         const val = data[row.key]?.[p.key];
         if (val !== '' && val !== null && val !== undefined) {
           const num = Number(val);
@@ -290,6 +300,7 @@ const P1256AnalysisPage = ({ plantId = 'co2' }) => {
     return PARAMETERS.some((p) => {
       let oldVal = oldShift?.[p.key] ?? null;
       let newVal = newShift?.[p.key] ?? null;
+      if (oldVal === '') oldVal = null;
       if (newVal === '') newVal = null;
       if (oldVal !== null && newVal !== null && !isNaN(Number(oldVal)) && !isNaN(Number(newVal))) {
         return Number(oldVal) !== Number(newVal);
@@ -314,7 +325,12 @@ const P1256AnalysisPage = ({ plantId = 'co2' }) => {
       const currentShiftData = data[shift.key];
       const hasAnyValue =
         currentShiftData &&
-        Object.values(currentShiftData).some((v) => v !== '' && v !== null && v !== undefined);
+        PARAMETERS.some((p) => {
+          const v = currentShiftData[p.key];
+          return p.isText
+            ? String(v ?? '').trim() !== ''
+            : v !== '' && v !== null && v !== undefined;
+        });
       const oldShiftData = originalData ? originalData[shift.key] : null;
       const hasDiff = isShiftDiff(oldShiftData, currentShiftData);
 
@@ -385,6 +401,9 @@ const P1256AnalysisPage = ({ plantId = 'co2' }) => {
           Object.fromEntries(
             PARAMETERS.map((p) => {
               const val = data[s.key]?.[p.key];
+              if (p.isText) {
+                return [p.key, val !== null && val !== undefined ? String(val).trim() : ''];
+              }
               return [
                 p.key,
                 val !== '' && val !== null && val !== undefined ? parseFloat(val) : null,
@@ -603,7 +622,7 @@ const P1256AnalysisPage = ({ plantId = 'co2' }) => {
                   STATUS
                 </th>
                 {PARAMETERS.map((p, idx) => {
-                  const limit = getCellLimit('co2', 'p1256', 'shift1', p.key);
+                  const limit = p.isText ? null : getCellLimit('co2', 'p1256', 'shift1', p.key);
                   return (
                     <th
                       key={p.key}
@@ -651,32 +670,45 @@ const P1256AnalysisPage = ({ plantId = 'co2' }) => {
 
                     {PARAMETERS.map((param) => {
                       const fieldKey = `${row.key}_${param.key}`;
+                      const isTextField = Boolean(param.isText);
                       const cellVal = data[row.key]?.[param.key] ?? '';
-                      const hasValue = cellVal !== '' && cellVal !== null && cellVal !== undefined;
-                      const limit = getCellLimit('co2', 'p1256', row.key, param.key);
-                      const validation = validateCellValue(cellVal, limit);
+                      const hasValue = isTextField
+                        ? String(cellVal).trim() !== ''
+                        : cellVal !== '' && cellVal !== null && cellVal !== undefined;
+                      const limit = isTextField
+                        ? null
+                        : getCellLimit('co2', 'p1256', row.key, param.key);
+                      const validation = isTextField
+                        ? { isOutOfLimit: false, isNormal: false }
+                        : validateCellValue(cellVal, limit);
                       const isOutOfLimit = validation.isOutOfLimit;
                       const isNormal = validation.isNormal;
-                      const isFormatError = !!errors[fieldKey];
-                      const isFieldEdited = Boolean(editedFields[fieldKey]);
+                      const isFormatError = !isTextField && !!errors[fieldKey];
+                      const isFieldEdited = !isTextField && Boolean(editedFields[fieldKey]);
 
                       return (
                         <td
                           key={param.key}
                           className="py-3 px-4 border-r border-slate-100 last:border-r-0 text-center align-top"
                         >
-                          <div className="flex flex-col items-center justify-start min-h-[58px] max-w-[200px] mx-auto">
+                          <div
+                            className={`flex flex-col items-center justify-start min-h-[58px] ${
+                              isTextField ? 'max-w-[190px]' : 'max-w-[200px]'
+                            } mx-auto`}
+                          >
                             <div className="relative w-full">
                               <input
                                 id={`p1256-input-${row.key}-${param.key}`}
                                 type="text"
-                                inputMode="decimal"
+                                inputMode={isTextField ? 'text' : 'decimal'}
                                 value={cellVal}
-                                placeholder={param.placeholder}
+                                placeholder={disabled ? '—' : param.placeholder}
                                 disabled={disabled}
                                 onChange={(e) => handleChange(row.key, param.key, e.target.value)}
                                 title={
-                                  limit
+                                  isTextField
+                                    ? cellVal || 'Enter reason or note if no reading is available'
+                                    : limit
                                     ? isOutOfLimit
                                       ? `OUT OF LIMIT: ${cellVal} ${limit.unit} (Allowed: ${limit.formattedRange})`
                                       : hasValue
@@ -684,7 +716,9 @@ const P1256AnalysisPage = ({ plantId = 'co2' }) => {
                                       : `Allowed range: ${limit.formattedRange}`
                                     : ''
                                 }
-                                className={`w-full text-center font-mono text-sm font-bold py-1.5 px-2.5 rounded-lg border transition shadow-2xs focus:outline-none ${
+                                className={`w-full ${
+                                  isTextField ? 'text-left text-xs' : 'text-center font-mono text-sm'
+                                } font-bold py-1.5 px-2.5 rounded-lg border transition shadow-2xs focus:outline-none ${
                                   disabled
                                     ? 'bg-slate-100 text-slate-500 border-slate-200 cursor-not-allowed select-none'
                                     : isOutOfLimit

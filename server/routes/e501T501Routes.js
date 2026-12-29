@@ -10,7 +10,8 @@ const {
 const { getOperatingDateIST } = require('../utils/operatingDate');
 const { getPlantAssignedUser } = require('../services/plantNotificationService');
 
-const PARAM_KEYS = ['e501_fnh3', 'e501_na2co3', 't501_fnh3', 't501_na2co3'];
+const PARAM_KEYS = ['e501_fnh3', 'e501_na2co3', 't501_fnh3', 't501_na2co3', 'notes'];
+const NUMERIC_PARAM_KEYS = ['e501_fnh3', 'e501_na2co3', 't501_fnh3', 't501_na2co3'];
 const SHIFT_ITEMS = ['shift1', 'shift2', 'shift3'];
 const SHIFT_MAP = {
   shift1: { id: '1', shift: 'I' },
@@ -74,7 +75,11 @@ const cleanParamValues = (obj = {}) => {
   const res = {};
   PARAM_KEYS.forEach((pk) => {
     const val = obj[pk];
-    if (val !== undefined && val !== null && val !== '') {
+    if (pk === 'notes') {
+      if (val !== undefined && val !== null && String(val).trim() !== '') {
+        res[pk] = String(val).trim();
+      }
+    } else if (val !== undefined && val !== null && val !== '') {
       res[pk] = Number(val);
     }
   });

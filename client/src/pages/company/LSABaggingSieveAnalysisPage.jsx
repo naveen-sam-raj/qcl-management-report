@@ -191,7 +191,7 @@ const LSABaggingSieveAnalysisPage = ({ plantId = 'sa' }) => {
   // Cell Value Change
   const handleCellChange = useCallback((id, field, value) => {
     if (isViewOnly) return;
-    if (field !== 'time' && !isValidDecimal(value)) return;
+    if (field !== 'time' && field !== 'notes' && !isValidDecimal(value)) return;
 
     setRows((prev) =>
       prev.map((r) => {
@@ -257,7 +257,7 @@ const LSABaggingSieveAnalysisPage = ({ plantId = 'sa' }) => {
         const oVal = baseRow?.[p.key] !== undefined && baseRow?.[p.key] !== '' ? baseRow?.[p.key] : baseRow?.[p.legacyKey];
         const nVal = curRow?.[p.key] !== undefined && curRow?.[p.key] !== '' ? curRow?.[p.key] : curRow?.[p.legacyKey];
         return isValDiff(oVal, nVal);
-      });
+      }) || isValDiff(baseRow?.notes, curRow?.notes);
       if (hasDiff) {
         changedSlotKeys.push(sk);
       }
@@ -278,7 +278,7 @@ const LSABaggingSieveAnalysisPage = ({ plantId = 'sa' }) => {
     const isEmpty = PARAMETERS.every((p) => {
       const val = targetRow?.[p.key] !== undefined && targetRow?.[p.key] !== '' ? targetRow?.[p.key] : targetRow?.[p.legacyKey];
       return !val || String(val).trim() === '';
-    });
+    }) && (!targetRow?.notes || String(targetRow.notes).trim() === '');
 
     if (isEmpty) {
       showToast?.(`Cannot save empty slot ${targetSlot}. At least one measurement is required.`, 'warning');
@@ -447,6 +447,9 @@ const LSABaggingSieveAnalysisPage = ({ plantId = 'sa' }) => {
                     </th>
                   );
                 })}
+                <th className="px-4 py-2.5 text-center text-xs font-extrabold uppercase tracking-wider text-slate-100 min-w-[160px]">
+                  NOTES
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200/80">
@@ -527,6 +530,19 @@ const LSABaggingSieveAnalysisPage = ({ plantId = 'sa' }) => {
                         </td>
                       );
                     })}
+                    <td className="px-3 py-1.5 text-center">
+                      <input
+                        type="text"
+                        inputMode="text"
+                        disabled={disabled}
+                        value={row.notes ?? ''}
+                        placeholder={disabled ? '—' : 'Reason / note...'}
+                        onChange={(e) => handleCellChange(row.id, 'notes', e.target.value)}
+                        id={`sieve-notes-${index}`}
+                        title="Optional reason / note if values cannot be entered"
+                        className="w-full max-w-[170px] mx-auto px-2.5 py-1 text-xs font-bold text-center rounded border border-slate-300 bg-white text-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-200 transition outline-none disabled:bg-slate-100 disabled:text-slate-400"
+                      />
+                    </td>
                   </tr>
                 );
               })}

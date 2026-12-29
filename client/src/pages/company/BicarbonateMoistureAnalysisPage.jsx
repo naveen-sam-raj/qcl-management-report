@@ -252,7 +252,7 @@ const BicarbonateMoistureAnalysisPage = ({ plantId = 'sa' }) => {
     ['shift1', 'shift2', 'shift3', 'addl', 'sample'].forEach((sk) => {
       const curR = readings.find((r) => getSlotKey(r) === sk) || {};
       const origR = origList.find((r) => getSlotKey(r) === sk) || {};
-      const hasDiff = NUMERIC_FIELDS.some((f) => {
+      const hasDiff = [...NUMERIC_FIELDS, 'notes'].some((f) => {
         const cv = curR[f] === undefined || curR[f] === null ? '' : String(curR[f]).trim();
         const ov = origR[f] === undefined || origR[f] === null ? '' : String(origR[f]).trim();
         return cv !== ov;
@@ -293,7 +293,7 @@ const BicarbonateMoistureAnalysisPage = ({ plantId = 'sa' }) => {
 
     const targetSlot = modified[0];
     const targetReading = readings.find((r) => getSlotKey(r) === targetSlot);
-    const hasAnyValue = NUMERIC_FIELDS.some((f) => targetReading && targetReading[f] !== '' && targetReading[f] !== null && targetReading[f] !== undefined);
+    const hasAnyValue = [...NUMERIC_FIELDS, 'notes'].some((f) => targetReading && targetReading[f] !== '' && targetReading[f] !== null && targetReading[f] !== undefined);
 
     if (!hasAnyValue && !lockedSlots[targetSlot]?.isSaved) {
       showToast?.('Cannot save an empty slot. At least one measurement is required.', 'warning');
@@ -523,9 +523,15 @@ const BicarbonateMoistureAnalysisPage = ({ plantId = 'sa' }) => {
                 </th>
                 <th
                   colSpan={2}
-                  className="py-2 px-3 text-center border-b border-slate-800 bg-slate-800/90 text-cyan-300 font-extrabold"
+                  className="py-2 px-3 text-center border-r border-b border-slate-800 bg-slate-800/90 text-cyan-300 font-extrabold"
                 >
                   SB TURBIDITY
+                </th>
+                <th
+                  rowSpan={2}
+                  className="py-3 px-3 text-center border-b border-slate-800 min-w-[160px]"
+                >
+                  <span className="text-cyan-200">NOTES</span>
                 </th>
               </tr>
               <tr className="bg-slate-800 text-white text-[10px] font-bold uppercase tracking-wider text-center">
@@ -673,7 +679,7 @@ const BicarbonateMoistureAnalysisPage = ({ plantId = 'sa' }) => {
                     </td>
 
                     {/* SB Turbidity 2 */}
-                    <td className="py-2 px-2 text-center relative">
+                    <td className="py-2 px-2 border-r border-slate-100 text-center relative">
                       <input
                         type="text"
                         value={reading.sb_turb2 ?? ''}
@@ -689,6 +695,20 @@ const BicarbonateMoistureAnalysisPage = ({ plantId = 'sa' }) => {
                           E
                         </span>
                       )}
+                    </td>
+
+                    {/* NOTES */}
+                    <td className="py-2 px-2 text-center">
+                      <input
+                        type="text"
+                        inputMode="text"
+                        value={reading.notes ?? ''}
+                        disabled={disabled}
+                        onChange={(e) => handleCellChange(reading.id, 'notes', e.target.value)}
+                        placeholder={disabled ? '—' : 'Reason / note...'}
+                        title="Optional reason / note if values cannot be entered"
+                        className="w-full max-w-[170px] mx-auto text-center px-2 py-1 rounded border border-slate-200 bg-white text-slate-800 text-xs font-bold transition disabled:bg-slate-100 disabled:text-slate-400"
+                      />
                     </td>
                   </tr>
                 );
@@ -718,9 +738,10 @@ const BicarbonateMoistureAnalysisPage = ({ plantId = 'sa' }) => {
                 <td className="py-2.5 px-2 text-center border-r border-slate-200 font-mono text-cyan-900 font-black">
                   {averages.sb_turb1}
                 </td>
-                <td className="py-2.5 px-2 text-center font-mono text-cyan-900 font-black">
+                <td className="py-2.5 px-2 text-center border-r border-slate-200 font-mono text-cyan-900 font-black">
                   {averages.sb_turb2}
                 </td>
+                <td className="py-2.5 px-2"></td>
               </tr>
             </tfoot>
           </table>

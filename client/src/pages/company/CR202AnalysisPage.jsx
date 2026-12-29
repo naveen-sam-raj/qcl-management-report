@@ -144,6 +144,7 @@ const buildEmptyTimeRows = () =>
         ...Object.fromEntries(STREAMS.map((s) => [s.key, ''])),
         avgTcl: '',
         avgAH: '',
+        notes: '',
       },
     ])
   );
@@ -490,6 +491,7 @@ const CR202AnalysisPage = ({ plantId = 'acl' }) => {
                   });
                   populatedTRows[slot.key].avgTcl = fetchedTRows[slot.key].avgTcl !== null && fetchedTRows[slot.key].avgTcl !== undefined ? String(fetchedTRows[slot.key].avgTcl) : '';
                   populatedTRows[slot.key].avgAH = fetchedTRows[slot.key].avgAH !== null && fetchedTRows[slot.key].avgAH !== undefined ? String(fetchedTRows[slot.key].avgAH) : computeAvgAH(populatedTRows[slot.key]);
+                  populatedTRows[slot.key].notes = fetchedTRows[slot.key].notes !== null && fetchedTRows[slot.key].notes !== undefined ? String(fetchedTRows[slot.key].notes) : '';
                 }
               });
               setTimeRows(populatedTRows);
@@ -576,7 +578,7 @@ const CR202AnalysisPage = ({ plantId = 'acl' }) => {
 
   // ── Input Changes ──
   const handleTimeCellChange = useCallback((rowKey, paramKey, value) => {
-    if (!isValidDecimal(value)) return;
+    if (paramKey !== 'notes' && !isValidDecimal(value)) return;
     if (isSlotDisabled(rowKey)) return;
 
     setTimeRows((prev) => {
@@ -700,7 +702,7 @@ const CR202AnalysisPage = ({ plantId = 'acl' }) => {
 
   // Check if a row differs from original data
   const isSlotDiff = (oldSlot, newSlot) => {
-    const fields = [...STREAMS.map((s) => s.key), 'avgTcl', 'avgAH'];
+    const fields = [...STREAMS.map((s) => s.key), 'avgTcl', 'avgAH', 'notes'];
     return fields.some((f) => isValueDifferent(oldSlot?.[f], newSlot?.[f]));
   };
 
@@ -1032,12 +1034,15 @@ const CR202AnalysisPage = ({ plantId = 'acl' }) => {
                 <th className="px-3 py-2 text-center bg-slate-900 text-slate-200 min-w-[85px] border-r border-slate-800">
                   AVG
                 </th>
-                <th className="px-3 py-2 text-center bg-slate-900 text-slate-200 min-w-[85px]">
+                <th className="px-3 py-2 text-center bg-slate-900 text-slate-200 min-w-[85px] border-r border-slate-800">
                   AVG
+                </th>
+                <th className="px-3 py-2 text-center bg-slate-900 text-slate-200 min-w-[160px]">
+                  NOTES
                 </th>
               </tr>
 
-              {/* Row 2: Sub-columns (Time, A through H, AVG TCl, AVG A-H) */}
+              {/* Row 2: Sub-columns (Time, A through H, AVG TCl, AVG A-H, NOTES) */}
               <tr className="border-b-2 border-blue-600 bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white shadow-xs">
                 <th className="px-5 py-2.5 text-left text-xs font-extrabold uppercase tracking-wider w-36 bg-slate-950 text-slate-100 border-r border-slate-800 shrink-0">
                   Time / Shift
@@ -1055,8 +1060,11 @@ const CR202AnalysisPage = ({ plantId = 'acl' }) => {
                 <th className="px-3 py-2.5 text-center text-xs font-extrabold uppercase tracking-wider text-slate-100 bg-slate-900 min-w-[85px] border-r border-slate-800">
                   TCl (4.55–4.75)
                 </th>
-                <th className="px-3 py-2.5 text-center text-xs font-extrabold uppercase tracking-wider text-slate-100 bg-slate-900 min-w-[85px]">
+                <th className="px-3 py-2.5 text-center text-xs font-extrabold uppercase tracking-wider text-slate-100 bg-slate-900 min-w-[85px] border-r border-slate-800">
                   A-H (2.88–3.08)
+                </th>
+                <th className="px-3 py-2.5 text-center text-xs font-extrabold uppercase tracking-wider text-slate-100 bg-slate-900 min-w-[160px]">
+                  Reason / Note
                 </th>
               </tr>
             </thead>
@@ -1156,7 +1164,7 @@ const CR202AnalysisPage = ({ plantId = 'acl' }) => {
                     </td>
 
                     {/* AVG A-H cell (Auto-calculated / Editable) */}
-                    <td className="px-2 py-2 text-center align-top bg-slate-100/50">
+                    <td className="px-2 py-2 text-center align-top bg-slate-100/50 border-r border-slate-200">
                       <CR202Cell
                         id={`cr202-input-${slot.key}-avgah`}
                         value={timeRows[slot.key]?.avgAH ?? ''}
@@ -1172,6 +1180,30 @@ const CR202AnalysisPage = ({ plantId = 'acl' }) => {
                         maxWidth="max-w-[82px]"
                         isEdited={Boolean(editedFields[`${slot.key}_avgAH`]) && (timeRows[slot.key]?.avgAH ?? '') !== ''}
                       />
+                    </td>
+
+                    {/* NOTES cell */}
+                    <td className="px-2 py-2 text-center align-top bg-slate-50/40">
+                      <div className="flex flex-col items-center justify-start min-h-[58px] max-w-[170px] mx-auto">
+                        <input
+                          id={`cr202-input-${slot.key}-notes`}
+                          type="text"
+                          inputMode="text"
+                          value={timeRows[slot.key]?.notes ?? ''}
+                          disabled={isDisabled}
+                          placeholder={isDisabled ? '—' : 'Reason / note...'}
+                          onChange={(e) => handleTimeCellChange(slot.key, 'notes', e.target.value)}
+                          title="Optional reason / note if values cannot be entered"
+                          className={`w-full text-center text-xs font-semibold px-2 py-1.5 rounded-lg border-2 shadow-2xs transition-all focus:outline-none ${
+                            isDisabled
+                              ? 'bg-slate-100 border-slate-300 text-slate-600 cursor-not-allowed'
+                              : timeRows[slot.key]?.notes
+                              ? 'border-blue-400 bg-blue-50/40 text-blue-950 focus:border-blue-600 focus:ring-2 focus:ring-blue-100'
+                              : styles.inputFocus
+                          }`}
+                          aria-label={`Notes at ${slot.time}`}
+                        />
+                      </div>
                     </td>
                   </tr>
                 );
@@ -1216,7 +1248,7 @@ const CR202AnalysisPage = ({ plantId = 'acl' }) => {
                 </td>
 
                 {/* FNH3 AVG A-H */}
-                <td className="px-2 py-2 text-center align-top bg-emerald-100/50">
+                <td className="px-2 py-2 text-center align-top bg-emerald-100/50 border-r border-slate-200">
                   <CR202Cell
                     id="cr202-input-fnh3-avgah"
                     value={fnh3Row?.avgAH ?? ''}
@@ -1232,6 +1264,9 @@ const CR202AnalysisPage = ({ plantId = 'acl' }) => {
                     maxWidth="max-w-[82px]"
                     isEdited={Boolean(editedFields['fnh3_avgAH'])}
                   />
+                </td>
+                <td className="px-2 py-2 text-center align-middle bg-slate-100/40">
+                  <span className="text-slate-400 font-mono text-xs font-semibold">—</span>
                 </td>
               </tr>
 
@@ -1274,7 +1309,7 @@ const CR202AnalysisPage = ({ plantId = 'acl' }) => {
                 </td>
 
                 {/* PCl AVG A-H */}
-                <td className="px-2 py-2 text-center align-top bg-purple-100/50">
+                <td className="px-2 py-2 text-center align-top bg-purple-100/50 border-r border-slate-200">
                   <CR202Cell
                     id="cr202-input-pcl-avgah"
                     value={pclRow?.avgAH ?? ''}
@@ -1290,6 +1325,9 @@ const CR202AnalysisPage = ({ plantId = 'acl' }) => {
                     maxWidth="max-w-[82px]"
                     isEdited={Boolean(editedFields['pcl_avgAH'])}
                   />
+                </td>
+                <td className="px-2 py-2 text-center align-middle bg-slate-100/40">
+                  <span className="text-slate-400 font-mono text-xs font-semibold">—</span>
                 </td>
               </tr>
             </tbody>

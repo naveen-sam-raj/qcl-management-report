@@ -20,6 +20,7 @@ const CANONICAL_PLANT_NAME = 'OFFSITE Plant';
 const CANONICAL_UNIT = 'FLY ash';
 
 const NUMERIC_FIELDS = ['combustible', 'gcv'];
+const PARAM_FIELDS = ['combustible', 'gcv', 'notes'];
 const SHIFT_KEYS = ['shift1', 'shift2', 'shift3'];
 
 const SLOT_META = {
@@ -29,9 +30,9 @@ const SLOT_META = {
 };
 
 const DEFAULT_READINGS_TEMPLATE = [
-  { id: '1', time: '07:00', combustible: '', gcv: '' },
-  { id: '2', time: '15:00', combustible: '', gcv: '' },
-  { id: '3', time: '23:00', combustible: '', gcv: '' },
+  { id: '1', time: '07:00', combustible: '', gcv: '', notes: '' },
+  { id: '2', time: '15:00', combustible: '', gcv: '', notes: '' },
+  { id: '3', time: '23:00', combustible: '', gcv: '', notes: '' },
 ];
 
 function getSlotKeyFromRow(r) {
@@ -59,9 +60,11 @@ function getSlotKeyFromInput(val) {
 
 function cleanParamValues(row = {}) {
   const cleaned = {};
-  for (const f of NUMERIC_FIELDS) {
+  for (const f of PARAM_FIELDS) {
     const v = row[f];
-    if (v === '' || v === null || v === undefined) {
+    if (f === 'notes') {
+      cleaned[f] = v === null || v === undefined ? '' : String(v).trim();
+    } else if (v === '' || v === null || v === undefined) {
       cleaned[f] = '';
     } else {
       const num = Number(v);

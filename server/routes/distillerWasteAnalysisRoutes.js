@@ -36,14 +36,15 @@ const TIME_TO_SLOT = {
 };
 
 const NUMERIC_FIELDS = ['exCao', 'fnh3', 'cnh3', 'tnh3', 'nahco3'];
+const PARAM_FIELDS = ['exCao', 'fnh3', 'cnh3', 'tnh3', 'nahco3', 'notes'];
 
 const DEFAULT_READINGS_TEMPLATE = [
-  { id: 't0630', time: '06:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '' },
-  { id: 't0730', time: '07:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '' },
-  { id: 't0830', time: '08:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '' },
-  { id: 't0930', time: '09:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '' },
-  { id: 't1030', time: '10:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '' },
-  { id: 't1130', time: '11:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '' },
+  { id: 't0630', time: '06:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '', notes: '' },
+  { id: 't0730', time: '07:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '', notes: '' },
+  { id: 't0830', time: '08:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '', notes: '' },
+  { id: 't0930', time: '09:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '', notes: '' },
+  { id: 't1030', time: '10:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '', notes: '' },
+  { id: 't1130', time: '11:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '', notes: '' },
 ];
 
 function getSlotKey(row) {
@@ -57,7 +58,7 @@ function getSlotKey(row) {
 
 function isUnitEmpty(row) {
   if (!row || typeof row !== 'object') return true;
-  return NUMERIC_FIELDS.every((f) => {
+  return PARAM_FIELDS.every((f) => {
     const val = row[f];
     return val === undefined || val === null || String(val).trim() === '';
   });
@@ -65,7 +66,7 @@ function isUnitEmpty(row) {
 
 function cleanRow(row) {
   const cleaned = {};
-  NUMERIC_FIELDS.forEach((f) => {
+  PARAM_FIELDS.forEach((f) => {
     const val = row?.[f];
     cleaned[f] = val !== undefined && val !== null ? String(val).trim() : '';
   });

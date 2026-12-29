@@ -40,6 +40,7 @@ const DEFAULT_BFW_READINGS = [
     tAlk: '',
     sio2: '',
     fe2o3: '',
+    notes: '',
   },
 ];
 
@@ -56,6 +57,7 @@ const DEFAULT_SHS_READINGS = [
     tAlk: '',
     sio2: '',
     fe2o3: '',
+    notes: '',
   },
 ];
 
@@ -246,6 +248,7 @@ const BFWAnalysisPage = ({ plantId = 'offset' }) => {
           tAlk: '',
           sio2: '',
           fe2o3: '',
+          notes: '',
         },
       ]);
       showToast?.('BFW values reset to defaults.', 'info');
@@ -263,6 +266,7 @@ const BFWAnalysisPage = ({ plantId = 'offset' }) => {
           tAlk: '',
           sio2: '',
           fe2o3: '',
+          notes: '',
         },
       ]);
       showToast?.('SHS values reset to defaults.', 'info');
@@ -520,9 +524,15 @@ const BFWAnalysisPage = ({ plantId = 'offset' }) => {
                 </th>
 
                 {/* 5. SiO2 */}
-                <th className="py-3 px-2.5 w-32 text-center">
+                <th className="py-3 px-2.5 w-32 text-center border-r border-slate-700">
                   <div className="text-white font-bold">SiO₂</div>
                   <div className="text-[10px] font-normal text-amber-300 normal-case">ppm</div>
+                </th>
+
+                {/* 6. NOTES */}
+                <th className="py-3 px-2.5 w-44 text-center">
+                  <div className="text-white font-bold">NOTES</div>
+                  <div className="text-[10px] font-normal text-slate-300 normal-case">Reason / Note</div>
                 </th>
               </tr>
             </thead>
@@ -816,7 +826,7 @@ const BFWAnalysisPage = ({ plantId = 'offset' }) => {
                     </td>
 
                     {/* 5. SiO2 */}
-                    <td className="py-2 px-2 align-top text-center">
+                    <td className="py-2 px-2 border-r border-slate-100 align-top text-center">
                       {(() => {
                         const valRes = validateCellValue(row.sio2, activeLimits.sio2);
                         const hasVal = row.sio2 !== '' && row.sio2 !== null && row.sio2 !== undefined;
@@ -886,6 +896,26 @@ const BFWAnalysisPage = ({ plantId = 'offset' }) => {
                           </div>
                         );
                       })()}
+                    </td>
+
+                    {/* 6. NOTES */}
+                    <td className="py-2 px-2 align-top text-center">
+                      <div className="flex flex-col items-center gap-1 w-full">
+                        <input
+                          id={`${selectedOption}-input-${row.id}-notes`}
+                          type="text"
+                          value={row.notes || ''}
+                          disabled={!isEditable}
+                          onChange={(e) => handleCellChange(row.id, 'notes', e.target.value)}
+                          placeholder={!isEditable ? '—' : 'Reason / note...'}
+                          title={row.notes || 'Enter reason or note if no reading is available'}
+                          className={`w-full px-2 py-1 text-xs font-medium text-left rounded border transition focus:outline-none ${
+                            !isEditable
+                              ? 'bg-slate-100/70 border-slate-200 text-slate-500 cursor-not-allowed'
+                              : 'bg-white border-slate-300 text-slate-800 hover:border-slate-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-100'
+                          }`}
+                        />
+                      </div>
                     </td>
                   </tr>
                 );

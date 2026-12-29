@@ -414,6 +414,7 @@ const GasConcAnalysisPage = ({ plantId = 'sa' }) => {
             cr.recoveryCo2Con !== er.recoveryCo2Con ||
             cr.cleaningGas !== er.cleaningGas ||
             cr.bottomGas !== er.bottomGas ||
+            (cr.notes || '') !== (er.notes || '') ||
             cr.time !== er.time ||
             cr.date !== er.date
           ) {
@@ -448,7 +449,8 @@ const GasConcAnalysisPage = ({ plantId = 'sa' }) => {
         const recEmpty = r.recoveryCo2Con === '' || r.recoveryCo2Con === null || r.recoveryCo2Con === undefined;
         const clnEmpty = r.cleaningGas === '' || r.cleaningGas === null || r.cleaningGas === undefined;
         const botEmpty = r.bottomGas === '' || r.bottomGas === null || r.bottomGas === undefined;
-        return recEmpty && clnEmpty && botEmpty;
+        const notesEmpty = !r.notes || String(r.notes).trim() === '';
+        return recEmpty && clnEmpty && botEmpty && notesEmpty;
       });
 
     if (isShiftEmpty) {
@@ -497,6 +499,7 @@ const GasConcAnalysisPage = ({ plantId = 'sa' }) => {
           recoveryCo2Con: r.recoveryCo2Con,
           cleaningGas: r.cleaningGas,
           bottomGas: r.bottomGas,
+          notes: r.notes || '',
         })),
         saveEventId,
         submittedBy: user?.name || 'Shift Chemist',
@@ -748,6 +751,10 @@ const GasConcAnalysisPage = ({ plantId = 'sa' }) => {
                 <th className="py-2.5 px-3 w-[18%] text-center border-r border-slate-800">
                   <div className="font-extrabold text-indigo-300">BOTTOM GAS</div>
                   <div className="text-[10px] text-slate-300 font-normal">Conc. (Bottom Gas) [80%–90%]</div>
+                </th>
+                <th className="py-2.5 px-3 min-w-[140px] text-center border-r border-slate-800">
+                  <div className="font-extrabold text-slate-200">NOTES</div>
+                  <div className="text-[10px] text-slate-300 font-normal">Reason / Note</div>
                 </th>
                 <th className="py-2.5 px-2 w-10 text-center text-slate-400"></th>
               </tr>
@@ -1075,6 +1082,21 @@ const GasConcAnalysisPage = ({ plantId = 'sa' }) => {
                           </div>
                         );
                       })()}
+                    </td>
+
+                    {/* NOTES */}
+                    <td className="py-2 px-2 border-r border-slate-200/80 align-top text-center">
+                      <input
+                        id={`gas-conc-input-${r.id}-notes`}
+                        type="text"
+                        inputMode="text"
+                        disabled={disabled}
+                        value={r.notes ?? ''}
+                        onChange={(e) => handleCellChange(r.id, 'notes', e.target.value)}
+                        placeholder={disabled ? '—' : 'Reason / note...'}
+                        title="Optional reason / note if values cannot be entered"
+                        className="w-full min-w-[130px] px-2 py-1 text-xs font-bold text-center rounded border border-slate-300 bg-white text-slate-800 hover:border-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 focus:outline-none disabled:bg-slate-100 disabled:cursor-not-allowed"
+                      />
                     </td>
 
                     {/* Delete Action */}

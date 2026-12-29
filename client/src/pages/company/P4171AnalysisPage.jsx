@@ -84,6 +84,7 @@ const PARAMETERS = [
   { key: "cnh3", label: "CNH₃", formula: "Combined Ammonia (CNH₃)", placeholder: "0.00", hasLimit: false },
   { key: "tcl",  label: "TCl",  formula: "Total Chlorine (T.Cl)",  placeholder: "0.00", hasLimit: false },
   { key: "nacl", label: "NaCl", formula: "Sodium Chloride (NaCl)", placeholder: "0.00", hasLimit: false },
+  { key: "notes", label: "NOTES", formula: "Reason / Note", placeholder: "Reason / note...", hasLimit: false, isText: true },
 ];
 
 const SHIFTS = [
@@ -299,7 +300,7 @@ const P4171AnalysisPage = ({ plantId = "sa" }) => {
 
   // ── Cell Value Change Handler ──
   const handleCellChange = useCallback((shiftKey, paramKey, value) => {
-    if (!isValidDecimal(value)) return;
+    if (paramKey !== "notes" && !isValidDecimal(value)) return;
 
     setData((prev) => ({
       ...prev,
@@ -337,6 +338,7 @@ const P4171AnalysisPage = ({ plantId = "sa" }) => {
 
     SHIFTS.forEach((s) => {
       PARAMETERS.forEach((p) => {
+        if (p.isText) return;
         const val = data[s.key]?.[p.key];
         if (val !== "" && val !== null && val !== undefined) {
           const num = Number(val);
@@ -588,13 +590,13 @@ const P4171AnalysisPage = ({ plantId = "sa" }) => {
                   return (
                     <th
                       key={param.key}
-                      className="py-3 px-4 text-center border-r border-slate-800 min-w-[140px] last:border-r-0"
+                      className={`py-3 px-4 text-center border-r border-slate-800 ${param.isText ? "min-w-[170px]" : "min-w-[140px]"} last:border-r-0`}
                     >
                       <div className="font-extrabold text-indigo-300 text-xs">
                         {param.label}
                       </div>
                       <div className="text-[10px] text-slate-300 font-medium normal-case tracking-normal">
-                        {param.hasLimit ? "Kgm/m³" : "—"}
+                        {param.isText ? "Reason / Note" : param.hasLimit ? "Kgm/m³" : "—"}
                       </div>
                     </th>
                   );
@@ -625,32 +627,35 @@ const P4171AnalysisPage = ({ plantId = "sa" }) => {
                   {/* Parameter Cells */}
                   {PARAMETERS.map((param) => {
                     const cellVal = data[shift.key]?.[param.key] ?? "";
+                    const isTextField = Boolean(param.isText);
                     const hasValue = cellVal !== "" && cellVal !== null && cellVal !== undefined;
-                    const limit = param.hasLimit
+                    const limit = !isTextField && param.hasLimit
                       ? getCellLimit("sa", "p417", shift.key, param.key) || SA_P417_LIMITS[param.key]
                       : null;
-                    const validation = validateCellValue(cellVal, limit);
+                    const validation = isTextField ? { isOutOfLimit: false, isNormal: false } : validateCellValue(cellVal, limit);
                     const isOutOfLimit = validation.isOutOfLimit;
                     const isNormal = validation.isNormal;
-                    const isEdited = Boolean(editedFields && (editedFields[`${shift.key}_${param.key}`] || (editedFields.get && editedFields.get(`${shift.key}_${param.key}`))));
-                    const isFormatError = !!errors[`${shift.key}_${param.key}`];
+                    const isEdited = !isTextField && Boolean(editedFields && (editedFields[`${shift.key}_${param.key}`] || (editedFields.get && editedFields.get(`${shift.key}_${param.key}`))));
+                    const isFormatError = !isTextField && !!errors[`${shift.key}_${param.key}`];
 
                     return (
                       <td
                         key={param.key}
                         className="py-3 px-4 border-r border-slate-100 last:border-r-0 text-center align-top"
                       >
-                        <div className="flex flex-col items-center justify-start min-h-[62px] max-w-[140px] mx-auto">
+                        <div className={`flex flex-col items-center justify-start min-h-[62px] ${isTextField ? "max-w-[180px]" : "max-w-[140px]"} mx-auto`}>
                           <div className="relative w-full">
                             <input
                               id={`p417-input-${shift.key}-${param.key}`}
                               type="text"
-                              inputMode="decimal"
+                              inputMode={isTextField ? "text" : "decimal"}
                               value={cellVal}
                               onChange={(e) => handleCellChange(shift.key, param.key, e.target.value)}
-                              placeholder={param.placeholder}
+                              placeholder={isShiftDisabled(shift.key) ? "—" : param.placeholder}
                               title={
-                                limit
+                                isTextField
+                                  ? "Optional reason / note if values cannot be entered"
+                                  : limit
                                   ? isOutOfLimit
                                     ? `OUT OF LIMIT: ${cellVal} Kgm/m³ (Allowed: ${limit.formattedRange})`
                                     : hasValue
@@ -659,7 +664,7 @@ const P4171AnalysisPage = ({ plantId = "sa" }) => {
                                   : param.label
                               }
                               disabled={isShiftDisabled(shift.key)}
-                              className={`w-full text-center font-mono text-sm font-bold py-1.5 px-2.5 rounded-lg border-2 transition shadow-2xs focus:outline-none ${
+                              className={`w-full text-center ${isTextField ? "text-xs" : "font-mono text-sm"} font-bold py-1.5 px-2.5 rounded-lg border-2 transition shadow-2xs focus:outline-none ${
                                 isShiftDisabled(shift.key)
                                   ? "bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed select-none"
                                   : isOutOfLimit

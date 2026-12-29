@@ -23,7 +23,7 @@ const formatDateDisplay = (isoDate) => {
 };
 
 const buildEmptyData = (parameters) =>
-  Object.fromEntries(SHIFTS.map((s) => [s.key, Object.fromEntries(parameters.map((p) => [p.key, ""]))]));
+  Object.fromEntries(SHIFTS.map((s) => [s.key, { ...Object.fromEntries(parameters.map((p) => [p.key, ""])), notes: "" }]));
 
 const DEFAULT_PARAMS = [
   { key: "fnh3", label: "FNH3", placeholder: "0.00" },
@@ -197,7 +197,7 @@ const SATankShiftAnalysisPage = ({ tankName = "Tank Analysis", tankKey = "sa-tan
 
 
   const handleChange = useCallback((shiftKey, paramKey, value) => {
-    if (!isValidDecimal(value)) return;
+    if (paramKey !== "notes" && !isValidDecimal(value)) return;
     setData((prev) => ({ ...prev, [shiftKey]: { ...prev[shiftKey], [paramKey]: value } }));
     setErrors((prev) => { const next = { ...prev }; delete next[shiftKey + "_" + paramKey]; return next; });
     setSaveSuccess(false);
@@ -229,8 +229,8 @@ const SATankShiftAnalysisPage = ({ tankName = "Tank Analysis", tankKey = "sa-tan
 
   const handleSaveClick = () => {
     if (!validateForm()) { showToast("Please correct highlighted errors before saving.", "error"); return; }
-    const hasData = SHIFTS.some((s) => parameters.some((p) => data[s.key][p.key] !== ""));
-    if (!hasData) { showToast("Please enter at least one measurement value.", "warning"); return; }
+    const hasData = SHIFTS.some((s) => parameters.some((p) => (data[s.key]?.[p.key] ?? "") !== "") || String(data[s.key]?.notes || "").trim() !== "");
+    if (!hasData) { showToast("Please enter at least one measurement value or reason.", "warning"); return; }
 
     const shiftKey = getActiveShiftKey();
     const shiftObj = SHIFTS.find((s) => s.key === shiftKey);
@@ -399,6 +399,7 @@ const SATankShiftAnalysisPage = ({ tankName = "Tank Analysis", tankKey = "sa-tan
                 {parameters.map((p, idx) => (
                   <th key={p.key} className={"px-4 py-3 text-center text-xs font-extrabold uppercase tracking-wider text-slate-100 " + (idx % 2 === 0 ? "bg-slate-900/95" : "bg-slate-900/85")}>{p.label}</th>
                 ))}
+                <th className="px-4 py-3 text-center text-xs font-extrabold uppercase tracking-wider text-slate-100 bg-slate-900/95 min-w-[170px]">NOTES</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
@@ -430,6 +431,20 @@ const SATankShiftAnalysisPage = ({ tankName = "Tank Analysis", tankKey = "sa-tan
                       </td>
                     );
                   })}
+                  <td className="px-4 py-2.5 text-center align-middle">
+                    <input
+                      id={tankKey + "-input-" + shift.key + "-notes"}
+                      type="text"
+                      inputMode="text"
+                      value={data[shift.key]?.notes ?? ""}
+                      placeholder={isShiftDisabled(shift.key) ? "—" : "Reason / note..."}
+                      onChange={(e) => handleChange(shift.key, "notes", e.target.value)}
+                      disabled={isShiftDisabled(shift.key)}
+                      title="Optional reason / note if values cannot be entered"
+                      className={"w-full max-w-[180px] mx-auto px-2.5 py-1.5 text-xs font-bold text-center rounded-lg transition-all focus:outline-none shadow-2xs " + (isShiftDisabled(shift.key) ? "bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed select-none" : (data[shift.key]?.notes ?? "") !== "" ? "border-2 border-blue-500 bg-blue-50/50 text-blue-900 focus:ring-2 focus:ring-blue-200" : shift.inputFocus)}
+                      aria-label={"Notes for Shift " + shift.label}
+                    />
+                  </td>
                 </tr>
               ))}
             </tbody>

@@ -52,7 +52,7 @@ export const PCL_TCL_LIMITS = {
   },
 };
 
-// 8 Selection Options (Streams A through H)
+// 8 Selection Options (Streams A through H) + NOTES
 const STREAMS = [
   { key: 'a', label: 'A', colClass: 'min-w-[85px] border-r border-slate-800/50' },
   { key: 'b', label: 'B', colClass: 'min-w-[85px] border-r border-slate-800/50' },
@@ -61,7 +61,8 @@ const STREAMS = [
   { key: 'e', label: 'E', colClass: 'min-w-[85px] border-r border-slate-800/50' },
   { key: 'f', label: 'F', colClass: 'min-w-[85px] border-r border-slate-800/50' },
   { key: 'g', label: 'G', colClass: 'min-w-[85px] border-r border-slate-800/50' },
-  { key: 'h', label: 'H', colClass: 'min-w-[85px]' },
+  { key: 'h', label: 'H', colClass: 'min-w-[85px] border-r border-slate-800/50' },
+  { key: 'notes', label: 'NOTES', isText: true, colClass: 'min-w-[170px]' },
 ];
 
 // Frequency: Once in a Shift (3 Shifts)
@@ -404,7 +405,7 @@ const PclTclAnalysisPage = ({ plantId = 'acl' }) => {
 
   // ── Input Changes ──
   const handleCellChange = useCallback((shiftKey, streamKey, value) => {
-    if (!isValidDecimal(value)) return;
+    if (streamKey !== 'notes' && !isValidDecimal(value)) return;
     if (isShiftDisabled(shiftKey)) return;
 
     setShiftRows((prev) => ({
@@ -445,6 +446,7 @@ const PclTclAnalysisPage = ({ plantId = 'acl' }) => {
 
     SHIFTS.forEach((shift) => {
       STREAMS.forEach((s) => {
+        if (s.isText) return;
         const val = shiftRows[shift.key]?.[s.key];
         if (val !== '' && val !== undefined && val !== null && isNaN(Number(val))) {
           newErrors[`${shift.key}_${s.key}`] = 'Invalid number';
@@ -464,6 +466,7 @@ const PclTclAnalysisPage = ({ plantId = 'acl' }) => {
     return STREAMS.some((st) => {
       let oldVal = oldShift?.[st.key] ?? null;
       let newVal = newShift?.[st.key] ?? null;
+      if (oldVal === '') oldVal = null;
       if (newVal === '') newVal = null;
       if (oldVal !== null && newVal !== null && !isNaN(Number(oldVal)) && !isNaN(Number(newVal))) {
         return Number(oldVal) !== Number(newVal);
@@ -546,6 +549,7 @@ const PclTclAnalysisPage = ({ plantId = 'acl' }) => {
           Object.fromEntries(
             STREAMS.map((st) => {
               const val = shiftRows[s.key]?.[st.key];
+              if (st.isText) return [st.key, val !== null && val !== undefined ? String(val).trim() : ''];
               return [st.key, val !== '' && val !== null && val !== undefined ? parseFloat(val) : null];
             })
           ),
@@ -557,6 +561,7 @@ const PclTclAnalysisPage = ({ plantId = 'acl' }) => {
           Object.fromEntries(
             STREAMS.map((st) => {
               const val = shiftRows[s.key]?.[st.key];
+              if (st.isText) return [st.key, val !== null && val !== undefined ? String(val).trim() : ''];
               return [st.key, val !== '' && val !== null && val !== undefined ? parseFloat(val) : null];
             })
           ),
@@ -810,7 +815,7 @@ const PclTclAnalysisPage = ({ plantId = 'acl' }) => {
                       idx % 2 === 0 ? 'bg-slate-900/95' : 'bg-slate-900/85'
                     } ${s.colClass}`}
                   >
-                    Stream {s.label}
+                    {s.isText ? s.label : `Stream ${s.label}`}
                   </th>
                 ))}
               </tr>
@@ -841,10 +846,41 @@ const PclTclAnalysisPage = ({ plantId = 'acl' }) => {
                       </div>
                     </td>
 
-                    {/* Streams A through H Input Cells */}
+                    {/* Streams A through H + NOTES Input Cells */}
                     {STREAMS.map((stream) => {
                       const fieldKey = `${shift.key}_${stream.key}`;
                       const cellVal = shiftRows[shift.key]?.[stream.key] ?? '';
+                      if (stream.isText) {
+                        return (
+                          <td
+                            key={stream.key}
+                            className="px-2 py-2 text-center align-top"
+                          >
+                            <div className="flex flex-col items-center justify-start min-h-[58px]">
+                              <input
+                                id={`pcltcl-input-${shift.key}-${stream.key}`}
+                                type="text"
+                                inputMode="text"
+                                value={cellVal}
+                                disabled={isDisabled}
+                                placeholder={isDisabled ? '—' : 'Reason / note...'}
+                                aria-label={`Notes - ${shift.label}`}
+                                onChange={(e) =>
+                                  !isViewOnly && handleCellChange(shift.key, stream.key, e.target.value)
+                                }
+                                title="Optional reason / note if values cannot be entered"
+                                className={`w-full max-w-[180px] mx-auto px-2 py-1.5 text-xs font-semibold text-center rounded-lg transition-all focus:outline-none shadow-2xs ${
+                                  isDisabled
+                                    ? 'border border-slate-200 bg-slate-50 text-slate-500 cursor-default select-text opacity-85'
+                                    : cellVal
+                                    ? 'border-2 border-blue-500 bg-blue-50/50 text-blue-900 focus:ring-2 focus:ring-blue-200'
+                                    : shift.inputFocus
+                                }`}
+                              />
+                            </div>
+                          </td>
+                        );
+                      }
                       const isInvalid = !!errors[fieldKey];
                       const isEdited = Boolean(
                         editedFields && (editedFields[fieldKey] || (editedFields.get && editedFields.get(fieldKey)))
@@ -917,7 +953,7 @@ const PclTclAnalysisPage = ({ plantId = 'acl' }) => {
         }
         sectionTitle={`Values to be saved (${confirmData?.shift?.label || ''}):`}
         items={confirmData?.shift ? STREAMS.map((st) => ({
-          label: `Str ${st.label}`,
+          label: st.isText ? 'NOTES' : `Str ${st.label}`,
           value: shiftRows[confirmData.shift.key]?.[st.key] || '—',
         })) : []}
         columns={4}

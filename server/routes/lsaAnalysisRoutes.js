@@ -9,7 +9,8 @@ const {
 const { getOperatingDateIST } = require('../utils/operatingDate');
 const { getPlantAssignedUser } = require('../services/plantNotificationService');
 
-const PARAM_KEYS = ['na2co3', 'nacl', 'fe', 'na2so4', 'vm', 'ir', 'bd', 'turbidity'];
+const PARAM_KEYS = ['na2co3', 'nacl', 'fe', 'na2so4', 'vm', 'ir', 'bd', 'turbidity', 'notes'];
+const NUMERIC_PARAM_KEYS = ['na2co3', 'nacl', 'fe', 'na2so4', 'vm', 'ir', 'bd', 'turbidity'];
 const SHIFT_ITEMS = ['iShift', 'iiShift', 'iiiShift'];
 const ALL_UNITS = ['iShift', 'iiShift', 'iiiShift', 'composite'];
 
@@ -57,7 +58,11 @@ const cleanParamValues = (obj = {}) => {
   const res = {};
   PARAM_KEYS.forEach((pk) => {
     const val = obj[pk];
-    if (val !== undefined && val !== null && val !== '') {
+    if (pk === 'notes') {
+      if (val !== undefined && val !== null && String(val).trim() !== '') {
+        res[pk] = String(val).trim();
+      }
+    } else if (val !== undefined && val !== null && val !== '') {
       res[pk] = Number(val);
     }
   });
