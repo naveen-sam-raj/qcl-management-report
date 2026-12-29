@@ -36,7 +36,6 @@ const PARAMETERS = [
   { key: 'cnh3', label: 'CNH₃', formula: 'Combined Ammonia (CNH₃)', placeholder: '3.70' },
   { key: 'tcl',  label: 'TCl',  formula: 'Total Chlorine (T.Cl)',  placeholder: '5.09' },
   { key: 'pcl',  label: 'PCl',  formula: 'Polymer Chloride (P.Cl)', placeholder: '1.39' },
-  { key: 'notes', label: 'NOTES', formula: 'Reason / Note', placeholder: 'Reason / note...', isText: true },
 ];
 
 const SHIFTS = [
@@ -223,7 +222,7 @@ const TK204AnalysisPage = ({ plantId = 'acl' }) => {
 
   // ── Cell Value Change Handler ──
   const handleCellChange = useCallback((shiftKey, paramKey, value) => {
-    if (paramKey !== 'notes' && !isValidDecimal(value)) return;
+    if (!isValidDecimal(value)) return;
     if (isShiftDisabled(shiftKey)) return;
 
     setData((prev) => ({
@@ -265,7 +264,6 @@ const TK204AnalysisPage = ({ plantId = 'acl' }) => {
 
     SHIFTS.forEach((s) => {
       PARAMETERS.forEach((p) => {
-        if (p.isText) return;
         const val = data[s.key]?.[p.key];
         if (val !== '' && val !== null && val !== undefined) {
           const num = Number(val);
@@ -288,7 +286,6 @@ const TK204AnalysisPage = ({ plantId = 'acl' }) => {
     return PARAMETERS.some((p) => {
       let oldVal = oldShift?.[p.key] ?? null;
       let newVal = newShift?.[p.key] ?? null;
-      if (oldVal === '') oldVal = null;
       if (newVal === '') newVal = null;
       if (oldVal !== null && newVal !== null && !isNaN(Number(oldVal)) && !isNaN(Number(newVal))) {
         return Number(oldVal) !== Number(newVal);
@@ -371,7 +368,6 @@ const TK204AnalysisPage = ({ plantId = 'acl' }) => {
           Object.fromEntries(
             PARAMETERS.map((p) => {
               const val = data[s.key]?.[p.key];
-              if (p.isText) return [p.key, val !== null && val !== undefined ? String(val).trim() : ''];
               return [p.key, val !== '' && val !== null && val !== undefined ? parseFloat(val) : null];
             })
           ),
@@ -636,11 +632,11 @@ const TK204AnalysisPage = ({ plantId = 'acl' }) => {
                   Shift / Schedule
                 </th>
                 {PARAMETERS.map((param) => {
-                  const limit = param.isText ? null : getCellLimit(plantId, 'tk204', 'shift1', param.key);
+                  const limit = getCellLimit(plantId, 'tk204', 'shift1', param.key);
                   return (
                     <th
                       key={param.key}
-                      className={`py-3 px-4 text-center border-r border-slate-800 ${param.isText ? 'min-w-[170px]' : 'min-w-[150px]'} last:border-r-0`}
+                      className="py-3 px-4 text-center border-r border-slate-800 min-w-[150px] last:border-r-0"
                     >
                       <div className="font-extrabold text-blue-300 text-xs">
                         {param.label}
@@ -688,13 +684,12 @@ const TK204AnalysisPage = ({ plantId = 'acl' }) => {
                     {PARAMETERS.map((param) => {
                       const fieldKey = `${shift.key}_${param.key}`;
                       const cellVal = data[shift.key]?.[param.key] ?? '';
-                      const isTextField = Boolean(param.isText);
                       const hasValue = cellVal !== '' && cellVal !== null && cellVal !== undefined;
-                      const limit = isTextField ? null : getCellLimit(plantId, 'tk204', shift.key, param.key);
-                      const validation = isTextField ? { isOutOfLimit: false, isNormal: false } : validateCellValue(cellVal, limit);
+                      const limit = getCellLimit(plantId, 'tk204', shift.key, param.key);
+                      const validation = validateCellValue(cellVal, limit);
                       const isOutOfLimit = validation.isOutOfLimit;
                       const isNormal = validation.isNormal;
-                      const isFormatError = !isTextField && !!errors[fieldKey];
+                      const isFormatError = !!errors[fieldKey];
 
                       const isEdited = Boolean(
                         editedFields && (editedFields[fieldKey] || (editedFields.get && editedFields.get(fieldKey)))
@@ -705,21 +700,19 @@ const TK204AnalysisPage = ({ plantId = 'acl' }) => {
                           key={param.key}
                           className="py-3 px-4 border-r border-slate-100 last:border-r-0 text-center align-top"
                         >
-                          <div className={`flex flex-col items-center justify-start min-h-[58px] ${isTextField ? 'max-w-[180px]' : 'max-w-[140px]'} mx-auto`}>
+                          <div className="flex flex-col items-center justify-start min-h-[58px] max-w-[140px] mx-auto">
                             <div className="relative w-full">
                               <input
                                 id={`tk204-input-${shift.key}-${param.key}`}
                                 type="text"
-                                inputMode={isTextField ? 'text' : 'decimal'}
+                                inputMode="decimal"
                                 readOnly={isDisabled}
                                 disabled={isDisabled}
                                 value={cellVal}
                                 onChange={(e) => !isViewOnly && handleCellChange(shift.key, param.key, e.target.value)}
                                 placeholder={isDisabled ? '—' : param.placeholder}
                                 title={
-                                  isTextField
-                                    ? 'Optional reason / note if values cannot be entered'
-                                    : limit
+                                  limit
                                     ? isOutOfLimit
                                       ? `OUT OF LIMIT: ${cellVal} Kgm/m³ (Allowed: ${limit.formattedRange})`
                                       : hasValue
@@ -727,7 +720,7 @@ const TK204AnalysisPage = ({ plantId = 'acl' }) => {
                                       : `Allowed range: ${limit.formattedRange}`
                                     : ''
                                 }
-                                className={`w-full text-center ${isTextField ? 'text-xs' : 'font-mono text-sm'} font-bold py-1.5 px-2.5 rounded-lg border transition shadow-2xs focus:outline-none ${
+                                className={`w-full text-center font-mono text-sm font-bold py-1.5 px-2.5 rounded-lg border transition shadow-2xs focus:outline-none ${
                                   isDisabled
                                     ? isOutOfLimit
                                       ? 'bg-rose-50 text-rose-900 border-rose-300 font-black cursor-default select-text'

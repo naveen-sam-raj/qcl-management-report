@@ -35,8 +35,7 @@ const ALK_LIMIT = OFFSET_DM_WATER_LIMITS.alk;
 const SIO2_LIMIT = OFFSET_DM_WATER_LIMITS.sio2;
 
 const SLOT_KEYS = ['dm_water', 'a_unit'];
-const USER_FIELDS = ['ph', 'cond', 'th', 'alk', 'sio2', 'notes'];
-const NUMERIC_FIELDS = ['ph', 'cond', 'th', 'alk', 'sio2'];
+const USER_FIELDS = ['ph', 'cond', 'th', 'alk', 'sio2'];
 
 const createInitialRows = () => [
   {
@@ -48,7 +47,6 @@ const createInitialRows = () => [
     th: '',
     alk: '',
     sio2: '',
-    notes: '',
     p: '0',
     m: '0',
     isDefault: true,
@@ -63,7 +61,6 @@ const createInitialRows = () => [
     th: '',
     alk: '',
     sio2: '',
-    notes: '',
     p: '0',
     m: '0',
     isDefault: true,
@@ -74,7 +71,6 @@ const createInitialRows = () => [
 const DEFAULT_ROWS = createInitialRows();
 
 const isValidInput = (val, field) => {
-  if (field === 'notes') return true;
   if (val === '' || val === null || val === undefined || val === '–' || val === '-') return true;
   if (field === 'th') {
     const s = String(val).toLowerCase();
@@ -148,7 +144,6 @@ const DMWaterAnalysisPage = ({ plantId = 'offset' }) => {
               th: r.th === '–' || r.th === '-' ? '' : (r.th || ''),
               alk: r.alk === '–' || r.alk === '-' ? '' : (r.alk || ''),
               sio2: r.sio2 === '–' || r.sio2 === '-' ? '' : (r.sio2 || ''),
-              notes: r.notes !== undefined && r.notes !== null ? String(r.notes) : '',
               p: r.p || '0',
               m: r.m || r.alk || '0',
               isDefault: idx < 2,
@@ -166,7 +161,6 @@ const DMWaterAnalysisPage = ({ plantId = 'offset' }) => {
                 th: '',
                 alk: '',
                 sio2: '',
-                notes: '',
                 p: '0',
                 m: '0',
                 isDefault: true,
@@ -247,7 +241,7 @@ const DMWaterAnalysisPage = ({ plantId = 'offset' }) => {
     readings.forEach((row) => {
       const sk = getSlotKey(row);
       if (!sk) return;
-      NUMERIC_FIELDS.forEach((field) => {
+      USER_FIELDS.forEach((field) => {
         const val = row[field];
         if (val !== '' && val !== null && val !== undefined && val !== '–' && val !== '-') {
           if (field === 'th') {
@@ -352,7 +346,6 @@ const DMWaterAnalysisPage = ({ plantId = 'offset' }) => {
         th: r.th === '–' || r.th === '-' ? '' : r.th,
         alk: r.alk === '–' || r.alk === '-' ? '' : r.alk,
         sio2: r.sio2 === '–' || r.sio2 === '-' ? '' : r.sio2,
-        notes: r.notes !== undefined && r.notes !== null ? String(r.notes).trim() : '',
         p: r.p !== undefined && r.p !== '' && r.p !== '–' && r.p !== '-' ? r.p : '0',
         m: (r.alk !== undefined && r.alk !== '' && r.alk !== '–' && r.alk !== '-')
           ? r.alk
@@ -532,10 +525,6 @@ const DMWaterAnalysisPage = ({ plantId = 'offset' }) => {
                 <th className="py-2.5 px-2.5 min-w-[120px] w-[14%] text-center border-r border-slate-800">
                   <div className="font-extrabold text-indigo-300">SiO₂</div>
                   <div className="text-[10px] text-slate-300 font-normal normal-case">(ppm)</div>
-                </th>
-                <th className="py-2.5 px-2.5 min-w-[160px] text-center border-r border-slate-800">
-                  <div className="font-extrabold text-slate-100">NOTES</div>
-                  <div className="text-[10px] text-slate-300 font-normal normal-case">Reason / Note</div>
                 </th>
                 <th className="py-2.5 px-2 w-28 min-w-[100px] text-center">
                   Status
@@ -882,25 +871,6 @@ const DMWaterAnalysisPage = ({ plantId = 'offset' }) => {
                           </div>
                         );
                       })()}
-                    </td>
-
-                    {/* NOTES */}
-                    <td className="py-2 px-2.5 border-r border-slate-100 align-top text-center">
-                      <div className="flex flex-col items-center gap-1 w-full max-w-[180px] mx-auto">
-                        <input
-                          id={`dm-water-input-${row.id}-notes`}
-                          type="text"
-                          value={row.notes || ''}
-                          disabled={!editable}
-                          onChange={(e) => handleCellChange(row.id, 'notes', e.target.value)}
-                          placeholder={!editable ? '—' : 'Reason / note...'}
-                          title={row.notes || 'Enter reason or note if no reading is available'}
-                          className={`w-full px-2 py-1 text-xs font-medium text-left rounded border transition focus:outline-none ${!editable
-                              ? 'bg-slate-100/70 border-slate-200 text-slate-500 cursor-not-allowed'
-                              : 'bg-white border-slate-300 text-slate-800 hover:border-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100'
-                            }`}
-                        />
-                      </div>
                     </td>
 
                     {/* Status */}

@@ -82,7 +82,7 @@ const generatePureSaltAnalysisExcel = async (data) => {
       String(val).trim() === 'null' ||
       String(val).trim() === 'undefined'
     ) {
-      return '';
+      return '*';
     }
     const n = parseFloat(val);
     return isNaN(n) ? val : n;
@@ -772,7 +772,7 @@ const generatePlantReportExcel = async ({
       String(val).trim() === 'null' ||
       String(val).trim() === 'undefined'
     ) {
-      return '';
+      return '*';
     }
     if (typeof val === 'number') return val;
     const n = parseFloat(val);
@@ -1158,7 +1158,7 @@ const generateReportsExcel = async (reports = [], options = {}) => {
 
   const formatVal = (v) => {
     if (v === null || v === undefined || String(v).trim() === '' || String(v).trim() === '-' || String(v).trim() === '—') {
-      return '';
+      return '*';
     }
     return v;
   };
@@ -1442,7 +1442,7 @@ const generatePureSaltSieveAnalysisExcel = async (data) => {
       String(val).trim() === 'null' ||
       String(val).trim() === 'undefined'
     ) {
-      return '';
+      return '*';
     }
     const n = parseFloat(val);
     return isNaN(n) ? val : n;
@@ -1694,7 +1694,7 @@ const generateRawSaltAnalysisExcel = async (data) => {
       String(val).trim() === 'null' ||
       String(val).trim() === 'undefined'
     ) {
-      return '';
+      return '*';
     }
     const n = parseFloat(val);
     return isNaN(n) ? val : n;
@@ -1870,7 +1870,7 @@ const generateBrineAnalysisExcel = async (data) => {
       String(val).trim() === 'null' ||
       String(val).trim() === 'undefined'
     ) {
-      return '';
+      return '*';
     }
     const n = parseFloat(val);
     return isNaN(n) ? val : n;
@@ -2073,7 +2073,7 @@ const generateSATK401AnalysisExcel = async (data) => {
       String(val).trim() === 'null' ||
       String(val).trim() === 'undefined'
     ) {
-      return '';
+      return '*';
     }
     const n = parseFloat(val);
     return isNaN(n) ? val : n;
@@ -2271,7 +2271,7 @@ const generateSATK405AnalysisExcel = async (data = {}) => {
       String(val).trim() === 'null' ||
       String(val).trim() === 'undefined'
     ) {
-      return '';
+      return '*';
     }
     const n = parseFloat(val);
     return isNaN(n) ? val : n;
@@ -2480,7 +2480,7 @@ const generateSATK414AnalysisExcel = async (data = {}) => {
       String(val).trim() === 'null' ||
       String(val).trim() === 'undefined'
     ) {
-      return '';
+      return '*';
     }
     const n = parseFloat(val);
     return isNaN(n) ? val : n;
@@ -2684,7 +2684,7 @@ const generateSAP413AnalysisExcel = async (data = {}) => {
       String(val).trim() === 'null' ||
       String(val).trim() === 'undefined'
     ) {
-      return '';
+      return '*';
     }
     const n = parseFloat(val);
     return isNaN(n) ? val : n;
@@ -2886,7 +2886,7 @@ const generateSATK419AnalysisExcel = async (data = {}) => {
       String(val).trim() === 'null' ||
       String(val).trim() === 'undefined'
     ) {
-      return '';
+      return '*';
     }
     const n = parseFloat(val);
     return isNaN(n) ? val : n;
@@ -3077,7 +3077,7 @@ const generateSAT401AnalysisExcel = async (data = {}) => {
       String(val).trim() === 'null' ||
       String(val).trim() === 'undefined'
     ) {
-      return '';
+      return '*';
     }
     const n = parseFloat(val);
     return isNaN(n) ? val : n;

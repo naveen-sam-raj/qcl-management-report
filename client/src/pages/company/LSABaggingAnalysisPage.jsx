@@ -80,9 +80,9 @@ const normalizeToShiftKey = (shift) => {
 };
 
 const buildInitialShiftData = () => ({
-  shift1: { na2co3: '', nacl: '', fe: '', na2so4: '', vm: '', ir: '', bd: '', turbidity: '', notes: '' },
-  shift2: { na2co3: '', nacl: '', fe: '', na2so4: '', vm: '', ir: '', bd: '', turbidity: '', notes: '' },
-  shift3: { na2co3: '', nacl: '', fe: '', na2so4: '', vm: '', ir: '', bd: '', turbidity: '', notes: '' },
+  shift1: { na2co3: '', nacl: '', fe: '', na2so4: '', vm: '', ir: '', bd: '', turbidity: '' },
+  shift2: { na2co3: '', nacl: '', fe: '', na2so4: '', vm: '', ir: '', bd: '', turbidity: '' },
+  shift3: { na2co3: '', nacl: '', fe: '', na2so4: '', vm: '', ir: '', bd: '', turbidity: '' },
 });
 
 // ─── Hourly Time Slots (1 Hr Once) ───────────────────────────────────────────
@@ -374,7 +374,7 @@ const LSABaggingAnalysisPage = ({ plantId = 'sa' }) => {
 
   // ── Shift Input Change Handler ──
   const handleShiftInputChange = useCallback((shiftKey, paramKey, val) => {
-    if (paramKey !== 'notes' && !isValidDecimal(val)) return;
+    if (!isValidDecimal(val)) return;
 
     setShiftData((prev) => ({
       ...prev,
@@ -397,7 +397,7 @@ const LSABaggingAnalysisPage = ({ plantId = 'sa' }) => {
 
   // ── Hourly Input Change Handler ──
   const handleHourlyInputChange = useCallback((id, paramKey, val) => {
-    if (paramKey !== 'notes' && !isValidDecimal(val)) return;
+    if (!isValidDecimal(val)) return;
 
     setHourlyReadings((prev) =>
       prev.map((row) => (row.id === id ? { ...row, [paramKey]: val } : row))
@@ -922,27 +922,6 @@ const LSABaggingAnalysisPage = ({ plantId = 'sa' }) => {
                       </div>
                     );
                   })}
-
-                  {/* NOTES (Reason / Note) */}
-                  <div className="space-y-1 pt-2 border-t border-slate-100">
-                    <label
-                      htmlFor={`lsa-shift-${shift.key}-notes`}
-                      className="text-xs font-bold text-slate-700 block"
-                    >
-                      NOTES <span className="text-[10px] font-normal text-slate-400">(Reason / Note)</span>
-                    </label>
-                    <input
-                      id={`lsa-shift-${shift.key}-notes`}
-                      type="text"
-                      inputMode="text"
-                      disabled={isShiftRowDisabled}
-                      value={shiftValues.notes ?? ''}
-                      placeholder={isShiftRowDisabled ? '—' : 'Reason / note...'}
-                      title="Optional reason / note if values cannot be entered"
-                      onChange={(e) => handleShiftInputChange(shift.key, 'notes', e.target.value)}
-                      className="w-full px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-900 hover:border-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
-                    />
-                  </div>
                 </div>
 
                 {/* Card Footer / Save Shift Button */}
@@ -1070,9 +1049,6 @@ const LSABaggingAnalysisPage = ({ plantId = 'sa' }) => {
                 <th className="py-2.5 px-4 text-center text-xs font-extrabold uppercase tracking-wider text-slate-600">
                   <div className="font-mono text-sm font-extrabold text-slate-900">BD (g/L)</div>
                   <div className="text-[10px] text-slate-400 font-normal">Bulk Density (1 Hr Once)</div>
-                </th>
-                <th className="py-2.5 px-4 text-center text-xs font-extrabold uppercase tracking-wider text-slate-600 min-w-[150px]">
-                  NOTES
                 </th>
                 <th className="py-2.5 px-4 text-center text-xs font-extrabold uppercase tracking-wider text-slate-600 w-28">
                   Status
@@ -1247,21 +1223,6 @@ const LSABaggingAnalysisPage = ({ plantId = 'sa' }) => {
                         </td>
                       );
                     })()}
-
-                    {/* NOTES */}
-                    <td className="py-2.5 px-3 text-center align-middle">
-                      <input
-                        id={`lsa-hourly-${row.id}-notes`}
-                        type="text"
-                        inputMode="text"
-                        disabled={isRowDisabled}
-                        value={row.notes ?? ''}
-                        placeholder={isRowDisabled ? '—' : 'Reason / note...'}
-                        title="Optional reason / note if values cannot be entered"
-                        onChange={(e) => handleHourlyInputChange(row.id, 'notes', e.target.value)}
-                        className="w-full max-w-[160px] px-2 py-1 text-xs font-semibold text-center rounded border border-slate-300 bg-white text-slate-800 hover:border-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 focus:outline-none disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed"
-                      />
-                    </td>
 
                     {/* Status Badge */}
                     <td className="py-2.5 px-4 text-center align-middle">

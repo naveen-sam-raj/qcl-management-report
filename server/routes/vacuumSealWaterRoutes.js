@@ -19,7 +19,7 @@ const CANONICAL_PLANT_CODE = 'OFFSITE';
 const CANONICAL_PLANT_NAME = 'OFFSITE Plant';
 const CANONICAL_UNIT = 'Vaccum seal water';
 
-const PARAM_FIELDS = ['fnh3', 'cnh3', 'ca', 'notes'];
+const PARAM_FIELDS = ['fnh3', 'cnh3', 'ca'];
 const NUMERIC_FIELDS = ['fnh3', 'cnh3'];
 const SHIFT_KEYS = ['shift1', 'shift2', 'shift3'];
 
@@ -30,9 +30,9 @@ const SLOT_META = {
 };
 
 const DEFAULT_READINGS_TEMPLATE = [
-  { id: '1', time: '07:00', fnh3: '', cnh3: '', ca: '', notes: '' },
-  { id: '2', time: '15:00', fnh3: '', cnh3: '', ca: '', notes: '' },
-  { id: '3', time: '23:00', fnh3: '', cnh3: '', ca: '', notes: '' },
+  { id: '1', time: '07:00', fnh3: '', cnh3: '', ca: '' },
+  { id: '2', time: '15:00', fnh3: '', cnh3: '', ca: '' },
+  { id: '3', time: '23:00', fnh3: '', cnh3: '', ca: '' },
 ];
 
 function getSlotKeyFromRow(r) {

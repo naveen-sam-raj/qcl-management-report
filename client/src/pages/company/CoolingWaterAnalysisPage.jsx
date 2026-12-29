@@ -21,8 +21,8 @@ import {
   AlertCircle,
 } from 'lucide-react';
 
-const emptyRowCW = { ph: '', frc: '', cl: '', opo4: '', turbidity: '', tds: '', fe: '', sio2: '', alk: '', so4: '', th: '', cah: '', mgh: '', ammn: '', notes: '' };
-const emptyRow200 = { ph: '', frc: '', opo4: '', cl: '', notes: '' };
+const emptyRowCW = { ph: '', frc: '', cl: '', opo4: '', turbidity: '', tds: '', fe: '', sio2: '', alk: '', so4: '', th: '', cah: '', mgh: '', ammn: '' };
+const emptyRow200 = { ph: '', frc: '', opo4: '', cl: '' };
 
 const DEFAULT_READINGS_DAY = [
   { id: 't07', time: '07:00', ...emptyRowCW },
@@ -42,10 +42,10 @@ const SLOTS_CW = ['t07', 't09', 't11', 't13', 't15', 't17'];
 const SLOTS_200 = ['t07', 't19'];
 
 const CW_NUMERIC_FIELDS = ['ph', 'frc', 'cl', 'opo4', 'turbidity', 'tds', 'fe', 'sio2', 'alk', 'so4', 'th', 'cah', 'mgh'];
-const CW_ALL_FIELDS = ['ph', 'frc', 'cl', 'opo4', 'turbidity', 'tds', 'fe', 'sio2', 'alk', 'so4', 'th', 'cah', 'mgh', 'ammn', 'notes'];
+const CW_ALL_FIELDS = ['ph', 'frc', 'cl', 'opo4', 'turbidity', 'tds', 'fe', 'sio2', 'alk', 'so4', 'th', 'cah', 'mgh', 'ammn'];
 
 const CW200_NUMERIC_FIELDS = ['ph', 'frc', 'opo4', 'cl'];
-const CW200_ALL_FIELDS = ['ph', 'frc', 'opo4', 'cl', 'notes'];
+const CW200_ALL_FIELDS = ['ph', 'frc', 'opo4', 'cl'];
 
 const isValidDecimal = (val) => val === '' || /^-?\d*\.?\d*$/.test(val);
 
@@ -134,7 +134,7 @@ const CoolingWaterAnalysisPage = ({ plantId = 'offset', is200 = false }) => {
   }, [date, is200]);
 
   const handleCellChange = useCallback((id, field, value) => {
-    if (field !== 'time' && field !== 'ammn' && field !== 'notes' && !isValidDecimal(value)) return;
+    if (field !== 'time' && field !== 'ammn' && !isValidDecimal(value)) return;
 
     setReadings((prev) =>
       prev.map((r) => (r.id === id ? { ...r, [field]: value } : r))
@@ -443,10 +443,6 @@ const CoolingWaterAnalysisPage = ({ plantId = 'offset', is200 = false }) => {
                     </th>
                   </>
                 )}
-                <th className="py-3 px-4 min-w-[160px] text-center border-r border-slate-700">
-                  <div>NOTES</div>
-                  <div className="text-[10px] font-normal text-slate-300 normal-case">Reason / Note</div>
-                </th>
                 <th className="py-3 px-4 text-center border-r border-slate-700">STATUS</th>
               </tr>
             </thead>
@@ -490,10 +486,9 @@ const CoolingWaterAnalysisPage = ({ plantId = 'offset', is200 = false }) => {
                   const isOutOfLimit = vResult?.isOutOfLimit;
                   const limit = limits[field];
                   const isNilLimit = field === 'ammn';
-                  const isTextField = field === 'notes';
 
                   const rowKey = row.id || row.time;
-                  const isEdited = !isTextField && Boolean(
+                  const isEdited = Boolean(
                     editedFields[`${rowKey}_${field}`] ||
                     editedFields[`${row.time}_${field}`]
                   );
@@ -502,23 +497,19 @@ const CoolingWaterAnalysisPage = ({ plantId = 'offset', is200 = false }) => {
                     <td key={field} className="py-2.5 px-1.5 text-center border-r border-slate-100">
                       <div className="relative">
                         <input
-                          id={`cw-input-${row.id}-${field}`}
                           type="text"
-                          inputMode={isNilLimit || isTextField ? 'text' : 'decimal'}
+                          inputMode={isNilLimit ? 'text' : 'decimal'}
                           value={row[field] ?? ''}
                           disabled={disabled}
                           onChange={(e) => handleCellChange(row.id, field, e.target.value)}
-                          placeholder={isTextField ? (disabled ? '—' : 'Reason / note...') : isNilLimit ? 'NIL' : '0'}
-                          title={isTextField ? row[field] || 'Enter reason or note if no reading is available' : undefined}
-                          className={`w-full ${isTextField ? 'min-w-[145px] text-left px-2' : 'text-center px-1'} font-mono text-xs py-1 rounded border transition ${disabled
+                          placeholder={isNilLimit ? 'NIL' : '0'}
+                          className={`w-full text-center font-mono text-xs py-1 px-1 rounded border transition ${disabled
                               ? 'bg-slate-100 text-slate-500 border-slate-200 cursor-not-allowed'
-                              : isTextField
-                                ? 'border-slate-300 bg-white text-slate-800 focus:border-blue-600'
-                                : errorMsg || isOutOfLimit
-                                  ? 'border-red-500 bg-red-50'
-                                  : row[field] !== '' && row[field] !== '0'
-                                    ? 'border-sky-300 bg-sky-50/30 font-bold text-sky-950 focus:border-blue-600'
-                                    : 'border-slate-200 bg-white text-slate-800 focus:border-blue-600'
+                              : errorMsg || isOutOfLimit
+                                ? 'border-red-500 bg-red-50'
+                                : row[field] !== '' && row[field] !== '0'
+                                  ? 'border-sky-300 bg-sky-50/30 font-bold text-sky-950 focus:border-blue-600'
+                                  : 'border-slate-200 bg-white text-slate-800 focus:border-blue-600'
                             }`}
                         />
                       </div>
@@ -538,8 +529,8 @@ const CoolingWaterAnalysisPage = ({ plantId = 'offset', is200 = false }) => {
                 };
 
                 const displayFields = is200
-                  ? ['ph', 'frc', 'opo4', 'cl', 'notes']
-                  : ['ph', 'frc', 'cl', 'opo4', 'turbidity', 'tds', 'fe', 'sio2', 'alk', 'so4', 'th', 'cah', 'mgh', 'ammn', 'notes'];
+                  ? ['ph', 'frc', 'opo4', 'cl']
+                  : ['ph', 'frc', 'cl', 'opo4', 'turbidity', 'tds', 'fe', 'sio2', 'alk', 'so4', 'th', 'cah', 'mgh', 'ammn'];
 
                 return (
                   <tr

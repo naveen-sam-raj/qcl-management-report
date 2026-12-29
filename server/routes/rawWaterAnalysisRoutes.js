@@ -19,12 +19,9 @@ const CANONICAL_UNIT = 'Raw Water';
 
 const PARAM_FIELDS = [
   'ph', 'cond', 'turbidity', 'tds', 'freeCl2', 'fe',
-  'sio2', 'mAlk', 'th', 'caH', 'mgH', 'cl', 'so4', 'ema', 'notes',
-];
-const NUMERIC_FIELDS = [
-  'ph', 'cond', 'turbidity', 'tds', 'freeCl2', 'fe',
   'sio2', 'mAlk', 'th', 'caH', 'mgH', 'cl', 'so4', 'ema',
 ];
+const NUMERIC_FIELDS = [...PARAM_FIELDS];
 const SLOT_KEYS = ['parameters'];
 
 function cleanParamValues(params = {}) {

@@ -78,16 +78,7 @@ const SHIFT_PARAMETERS = [
     tolerance: '±2 sec',
     range: '8–12 sec',
     placeholder: '10.0',
-    colClass: 'min-w-[130px] border-r border-slate-800/50',
-  },
-  {
-    key: 'notes',
-    label: 'NOTES',
-    formula: 'Reason / Note',
-    unit: '',
-    placeholder: 'Reason / note...',
-    isText: true,
-    colClass: 'min-w-[170px]',
+    colClass: 'min-w-[130px]',
   },
 ];
 
@@ -326,7 +317,7 @@ const LeanAnalysisPage = ({ plantId = 'co2' }) => {
 
   const handleChange = useCallback(
     (rowKey, paramKey, value) => {
-      if (paramKey !== 'notes' && !isValidDecimal(value)) return;
+      if (!isValidDecimal(value)) return;
       if (rowKey !== 'day' && isShiftDisabled(rowKey)) return;
 
       setData((prev) => ({
@@ -364,7 +355,6 @@ const LeanAnalysisPage = ({ plantId = 'co2' }) => {
 
     SHIFT_ROWS.forEach((row) => {
       SHIFT_PARAMETERS.forEach((p) => {
-        if (p.isText) return;
         const val = data[row.key]?.[p.key];
         if (val !== '' && val !== null && val !== undefined) {
           const num = Number(val);
@@ -397,7 +387,6 @@ const LeanAnalysisPage = ({ plantId = 'co2' }) => {
     return SHIFT_PARAMETERS.some((p) => {
       let oldVal = oldShift?.[p.key] ?? null;
       let newVal = newShift?.[p.key] ?? null;
-      if (oldVal === '') oldVal = null;
       if (newVal === '') newVal = null;
       if (oldVal !== null && newVal !== null && !isNaN(Number(oldVal)) && !isNaN(Number(newVal))) {
         return Number(oldVal) !== Number(newVal);
@@ -514,7 +503,6 @@ const LeanAnalysisPage = ({ plantId = 'co2' }) => {
             Object.fromEntries(
               SHIFT_PARAMETERS.map((p) => {
                 const val = data[s.key]?.[p.key];
-                if (p.isText) return [p.key, val !== null && val !== undefined ? String(val).trim() : ''];
                 return [
                   p.key,
                   val !== '' && val !== null && val !== undefined ? parseFloat(val) : null,
@@ -746,7 +734,7 @@ const LeanAnalysisPage = ({ plantId = 'co2' }) => {
                   STATUS
                 </th>
                 {SHIFT_PARAMETERS.map((p, idx) => {
-                  const limit = p.isText ? null : getCellLimit('co2', 'lean', 'shift1', p.key);
+                  const limit = getCellLimit('co2', 'lean', 'shift1', p.key);
                   return (
                     <th
                       key={p.key}
@@ -795,34 +783,31 @@ const LeanAnalysisPage = ({ plantId = 'co2' }) => {
                     {SHIFT_PARAMETERS.map((param) => {
                       const fieldKey = `${row.key}_${param.key}`;
                       const cellVal = data[row.key]?.[param.key] ?? '';
-                      const isTextField = Boolean(param.isText);
                       const hasValue = cellVal !== '' && cellVal !== null && cellVal !== undefined;
-                      const limit = isTextField ? null : getCellLimit('co2', 'lean', row.key, param.key);
-                      const validation = isTextField ? { isOutOfLimit: false, isNormal: false } : validateCellValue(cellVal, limit);
+                      const limit = getCellLimit('co2', 'lean', row.key, param.key);
+                      const validation = validateCellValue(cellVal, limit);
                       const isOutOfLimit = validation.isOutOfLimit;
                       const isNormal = validation.isNormal;
-                      const isFormatError = !isTextField && !!errors[fieldKey];
-                      const isFieldEdited = !isTextField && Boolean(editedFields[fieldKey]);
+                      const isFormatError = !!errors[fieldKey];
+                      const isFieldEdited = Boolean(editedFields[fieldKey]);
 
                       return (
                         <td
                           key={param.key}
                           className="py-3 px-3 border-r border-slate-100 last:border-r-0 text-center align-top"
                         >
-                          <div className={`flex flex-col items-center justify-start min-h-[58px] ${isTextField ? 'max-w-[180px]' : 'max-w-[170px]'} mx-auto`}>
+                          <div className="flex flex-col items-center justify-start min-h-[58px] max-w-[170px] mx-auto">
                             <div className="relative w-full">
                               <input
                                 id={`lean-input-${row.key}-${param.key}`}
                                 type="text"
-                                inputMode={isTextField ? 'text' : 'decimal'}
+                                inputMode="decimal"
                                 value={cellVal}
-                                placeholder={disabled ? '—' : param.placeholder}
+                                placeholder={param.placeholder}
                                 disabled={disabled}
                                 onChange={(e) => handleChange(row.key, param.key, e.target.value)}
                                 title={
-                                  isTextField
-                                    ? 'Optional reason / note if values cannot be entered'
-                                    : limit
+                                  limit
                                     ? isOutOfLimit
                                       ? `OUT OF LIMIT: ${cellVal} ${limit.unit} (Allowed: ${limit.formattedRange})`
                                       : hasValue
@@ -830,7 +815,7 @@ const LeanAnalysisPage = ({ plantId = 'co2' }) => {
                                       : `Allowed range: ${limit.formattedRange}`
                                     : ''
                                 }
-                                className={`w-full text-center ${isTextField ? 'text-xs' : 'font-mono text-sm'} font-bold py-1.5 px-2 rounded-lg border transition shadow-2xs focus:outline-none ${
+                                className={`w-full text-center font-mono text-sm font-bold py-1.5 px-2 rounded-lg border transition shadow-2xs focus:outline-none ${
                                   disabled
                                     ? 'bg-slate-100 text-slate-500 border-slate-200 cursor-not-allowed select-none'
                                     : isOutOfLimit

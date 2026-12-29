@@ -31,7 +31,6 @@ const pureSaltAnalysisSchema = new mongoose.Schema(
         so4: { type: Number, default: null },
         ir: { type: Number, default: null },
         h2o: { type: Number, default: null },
-        notes: { type: String, default: '' },
       },
       shift1: {
         nacl: { type: Number, default: null },
@@ -40,7 +39,6 @@ const pureSaltAnalysisSchema = new mongoose.Schema(
         so4: { type: Number, default: null },
         ir: { type: Number, default: null },
         h2o: { type: Number, default: null },
-        notes: { type: String, default: '' },
       },
       shift2: {
         nacl: { type: Number, default: null },
@@ -49,7 +47,6 @@ const pureSaltAnalysisSchema = new mongoose.Schema(
         so4: { type: Number, default: null },
         ir: { type: Number, default: null },
         h2o: { type: Number, default: null },
-        notes: { type: String, default: '' },
       },
       shift3: {
         nacl: { type: Number, default: null },
@@ -58,7 +55,6 @@ const pureSaltAnalysisSchema = new mongoose.Schema(
         so4: { type: Number, default: null },
         ir: { type: Number, default: null },
         h2o: { type: Number, default: null },
-        notes: { type: String, default: '' },
       },
       composition: {
         nacl: { type: Number, default: null },
@@ -67,7 +63,6 @@ const pureSaltAnalysisSchema = new mongoose.Schema(
         so4: { type: Number, default: null },
         ir: { type: Number, default: null },
         h2o: { type: Number, default: null },
-        notes: { type: String, default: '' },
       },
     },
     lockedShifts: {

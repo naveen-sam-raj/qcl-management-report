@@ -18,8 +18,7 @@ const ANALYSIS_TYPES = [
   'Bicarbonate Moisture',
 ];
 const PLANT_CODES = ['SA', 'SA Plant', 'SA PLANT'];
-const PARAM_KEYS = ['m404_a', 'm404_b', 'm404_c', 'm405_outlet', 'sb_turb1', 'sb_turb2', 'notes'];
-const NUMERIC_PARAM_KEYS = ['m404_a', 'm404_b', 'm404_c', 'm405_outlet', 'sb_turb1', 'sb_turb2'];
+const PARAM_KEYS = ['m404_a', 'm404_b', 'm404_c', 'm405_outlet', 'sb_turb1', 'sb_turb2'];
 
 const SHIFT_SLOTS = ['shift1', 'shift2', 'shift3'];
 const INDEPENDENT_SLOTS = ['addl', 'sample'];
@@ -34,11 +33,11 @@ const SLOT_META = {
 };
 
 const DEFAULT_READINGS_TEMPLATE = [
-  { id: '1', shift: 'I SHIFT', time: '06:00', m404_a: '', m404_b: '', m404_c: '', m405_outlet: '', sb_turb1: '', sb_turb2: '', notes: '' },
-  { id: '2', shift: 'II SHIFT', time: '14:00', m404_a: '', m404_b: '', m404_c: '', m405_outlet: '', sb_turb1: '', sb_turb2: '', notes: '' },
-  { id: '3', shift: 'III SHIFT', time: '22:00', m404_a: '', m404_b: '', m404_c: '', m405_outlet: '', sb_turb1: '', sb_turb2: '', notes: '' },
-  { id: '4', shift: 'ADDL SAPL1', time: '10:00', m404_a: '', m404_b: '', m404_c: '', m405_outlet: '', sb_turb1: '', sb_turb2: '', notes: '' },
-  { id: '5', shift: 'SAMPLE', time: '18:00', m404_a: '', m404_b: '', m404_c: '', m405_outlet: '', sb_turb1: '', sb_turb2: '', notes: '' },
+  { id: '1', shift: 'I SHIFT', time: '06:00', m404_a: '', m404_b: '', m404_c: '', m405_outlet: '', sb_turb1: '', sb_turb2: '' },
+  { id: '2', shift: 'II SHIFT', time: '14:00', m404_a: '', m404_b: '', m404_c: '', m405_outlet: '', sb_turb1: '', sb_turb2: '' },
+  { id: '3', shift: 'III SHIFT', time: '22:00', m404_a: '', m404_b: '', m404_c: '', m405_outlet: '', sb_turb1: '', sb_turb2: '' },
+  { id: '4', shift: 'ADDL SAPL1', time: '10:00', m404_a: '', m404_b: '', m404_c: '', m405_outlet: '', sb_turb1: '', sb_turb2: '' },
+  { id: '5', shift: 'SAMPLE', time: '18:00', m404_a: '', m404_b: '', m404_c: '', m405_outlet: '', sb_turb1: '', sb_turb2: '' },
 ];
 
 function getSlotKeyFromRow(r) {
@@ -57,9 +56,7 @@ function cleanParamValues(row = {}) {
   const cleaned = {};
   for (const k of PARAM_KEYS) {
     const v = row[k];
-    if (k === 'notes') {
-      cleaned[k] = v === null || v === undefined ? '' : String(v).trim();
-    } else if (v === '' || v === null || v === undefined) {
+    if (v === '' || v === null || v === undefined) {
       cleaned[k] = null;
     } else {
       const num = Number(v);
@@ -71,7 +68,7 @@ function cleanParamValues(row = {}) {
 
 function calculateAverages(readings = []) {
   const averages = {};
-  for (const k of NUMERIC_PARAM_KEYS) {
+  for (const k of PARAM_KEYS) {
     const numericVals = readings
       .map((r) => r[k])
       .filter((v) => v !== '' && v !== null && v !== undefined && !isNaN(Number(v)))
@@ -340,7 +337,7 @@ function createBicarbonateMoistureRouter({ getNow = () => new Date() } = {}) {
       incomingReadings.forEach((r, idx) => {
         const rowNum = idx + 1;
         const label = r.shift || `Row #${rowNum}`;
-        NUMERIC_PARAM_KEYS.forEach((f) => {
+        PARAM_KEYS.forEach((f) => {
           const val = r[f];
           if (val !== '' && val !== null && val !== undefined) {
             if (isNaN(Number(val))) {

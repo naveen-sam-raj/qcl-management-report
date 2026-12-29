@@ -28,7 +28,6 @@ const ACL300_COMPONENTS = [
   { key: 'p18',  label: '+18 %',  subLabel: '+18 Mesh Particle Spec', unit: '%', placeholder: '00.5' },
   { key: 'p44',  label: '+44 %',  subLabel: '+44 Mesh Particle Spec', unit: '%', placeholder: '71.8' },
   { key: 'nacl', label: 'NaCl %', subLabel: 'Sodium Chloride Content', unit: '%', placeholder: '0.72' },
-  { key: 'notes', label: 'NOTES', subLabel: 'Reason / Note', unit: '', placeholder: 'Reason / note...', isText: true },
 ];
 
 const SHIFTS = [
@@ -56,9 +55,9 @@ const SHIFTS = [
 ];
 
 const buildInitialShiftData = () => ({
-  shift1: { p18: '', p44: '', nacl: '', notes: '' },
-  shift2: { p18: '', p44: '', nacl: '', notes: '' },
-  shift3: { p18: '', p44: '', nacl: '', notes: '' },
+  shift1: { p18: '', p44: '', nacl: '' },
+  shift2: { p18: '', p44: '', nacl: '' },
+  shift3: { p18: '', p44: '', nacl: '' },
 });
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -253,7 +252,7 @@ const ACL300AnalysisPage = ({ plantId = 'acl' }) => {
 
   // ── Input Changes ──
   const handleInputChange = useCallback((shiftKey, paramKey, val) => {
-    if (paramKey !== 'notes' && !isValidDecimal(val)) return;
+    if (!isValidDecimal(val)) return;
     if (isShiftDisabled(shiftKey)) return;
 
     setShiftsData((prev) => ({
@@ -295,7 +294,6 @@ const ACL300AnalysisPage = ({ plantId = 'acl' }) => {
 
     SHIFTS.forEach((shift) => {
       ACL300_COMPONENTS.forEach((comp) => {
-        if (comp.isText) return;
         const val = shiftsData[shift.key]?.[comp.key];
         if (val !== '' && val !== undefined && val !== null && isNaN(Number(val))) {
           newErrors[`${shift.key}_${comp.key}`] = 'Invalid number';
@@ -315,7 +313,6 @@ const ACL300AnalysisPage = ({ plantId = 'acl' }) => {
     return ACL300_COMPONENTS.some((comp) => {
       let oldVal = oldShift?.[comp.key] ?? null;
       let newVal = newShift?.[comp.key] ?? null;
-      if (oldVal === '') oldVal = null;
       if (newVal === '') newVal = null;
       if (oldVal !== null && newVal !== null && !isNaN(Number(oldVal)) && !isNaN(Number(newVal))) {
         return Number(oldVal) !== Number(newVal);
@@ -398,7 +395,6 @@ const ACL300AnalysisPage = ({ plantId = 'acl' }) => {
           Object.fromEntries(
             ACL300_COMPONENTS.map((comp) => {
               const val = shiftsData[s.key]?.[comp.key];
-              if (comp.isText) return [comp.key, val !== null && val !== undefined ? String(val).trim() : ''];
               return [comp.key, val !== '' && val !== null && val !== undefined ? parseFloat(val) : null];
             })
           ),
@@ -649,22 +645,12 @@ const ACL300AnalysisPage = ({ plantId = 'acl' }) => {
                 </th>
 
                 {/* NaCl % Component Header */}
-                <th className="py-2 px-3 text-center">
+                <th className="py-2 px-3 text-center w-1/4">
                   <div className="text-xs sm:text-sm font-extrabold text-slate-900 font-mono tracking-tight">
                     NaCl %
                   </div>
                   <div className="text-[10px] text-slate-400 font-normal">
                     (Sodium Chloride Content)
-                  </div>
-                </th>
-
-                {/* NOTES Header */}
-                <th className="py-2 px-3 text-center min-w-[170px]">
-                  <div className="text-xs sm:text-sm font-extrabold text-slate-900 tracking-tight">
-                    NOTES
-                  </div>
-                  <div className="text-[10px] text-slate-400 font-normal">
-                    (Reason / Note)
                   </div>
                 </th>
               </tr>
@@ -709,8 +695,7 @@ const ACL300AnalysisPage = ({ plantId = 'acl' }) => {
                     {/* Inputs for each component with EDITED badge */}
                     {ACL300_COMPONENTS.map((comp) => {
                       const fieldKey = `${shift.key}_${comp.key}`;
-                      const isTextField = Boolean(comp.isText);
-                      const isEdited = !isTextField && Boolean(editedFields[fieldKey]);
+                      const isEdited = Boolean(editedFields[fieldKey]);
                       const val = shiftsData[shift.key]?.[comp.key] ?? '';
 
                       return (
@@ -719,15 +704,15 @@ const ACL300AnalysisPage = ({ plantId = 'acl' }) => {
                             <input
                               id={`acl300-${shift.key}-${comp.key}`}
                               type="text"
-                              inputMode={isTextField ? 'text' : 'decimal'}
+                              inputMode="decimal"
                               value={val}
-                              placeholder={disabled ? '—' : comp.placeholder}
+                              placeholder={comp.placeholder}
                               disabled={disabled}
                               onChange={(e) => handleInputChange(shift.key, comp.key, e.target.value)}
-                              className={`${isTextField ? 'w-40 sm:w-44 text-xs' : 'w-28 sm:w-32 text-xs sm:text-sm font-mono'} px-2.5 py-1.5 font-bold text-center rounded-lg transition-all focus:outline-none shadow-2xs ${
+                              className={`w-28 sm:w-32 px-2.5 py-1.5 text-xs sm:text-sm font-mono font-bold text-center rounded-lg transition-all focus:outline-none shadow-2xs ${
                                 disabled
                                   ? 'border border-slate-200 bg-slate-50 text-slate-500 cursor-not-allowed select-text opacity-85'
-                                  : !isTextField && errors[fieldKey]
+                                  : errors[fieldKey]
                                   ? 'border-2 border-red-500 bg-red-50 text-red-900 focus:ring-2 focus:ring-red-200'
                                   : val !== ''
                                   ? 'border-2 border-blue-500 bg-blue-50/50 text-blue-900 font-extrabold focus:ring-2 focus:ring-blue-200'
@@ -747,7 +732,7 @@ const ACL300AnalysisPage = ({ plantId = 'acl' }) => {
                               </span>
                             )}
 
-                            {!isTextField && errors[fieldKey] && (
+                            {errors[fieldKey] && (
                               <p className="text-[10px] text-red-600 font-bold mt-0.5 text-center animate-fadeIn absolute -bottom-3.5 left-0 right-0">
                                 {errors[fieldKey]}
                               </p>
@@ -795,12 +780,6 @@ const ACL300AnalysisPage = ({ plantId = 'acl' }) => {
         items={ACL300_COMPONENTS.map((comp) => {
           const shiftKey = confirmData?.shift?.key || 'shift1';
           const val = shiftsData[shiftKey]?.[comp.key];
-          if (comp.isText) {
-            return {
-              label: `${comp.label} (${comp.subLabel})`,
-              value: val ? String(val) : '—',
-            };
-          }
           return {
             label: `${comp.label} (${comp.subLabel})`,
             value: val !== '' && val !== null && val !== undefined ? `${val} %` : '—',

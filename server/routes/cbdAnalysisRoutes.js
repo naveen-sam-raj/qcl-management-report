@@ -19,7 +19,7 @@ const CANONICAL_PLANT_CODE = 'OFFSITE';
 const CANONICAL_PLANT_NAME = 'OFFSITE Plant';
 const CANONICAL_UNIT = 'CBD';
 
-const PARAM_FIELDS = ['ph', 'po4', 'na2so3', 'talk', 'tfe', 'sio2', 'ss', 'tds', 'notes'];
+const PARAM_FIELDS = ['ph', 'po4', 'na2so3', 'talk', 'tfe', 'sio2', 'ss', 'tds'];
 const NUMERIC_FIELDS = ['ph', 'po4', 'na2so3', 'talk', 'tfe', 'sio2', 'ss', 'tds'];
 const SHIFT_KEYS = ['shift1', 'shift2', 'shift3'];
 
@@ -30,9 +30,9 @@ const SLOT_META = {
 };
 
 const DEFAULT_SHIFTS_TEMPLATE = {
-  iShift: { ph: '', po4: '', na2so3: '', talk: '', tfe: '', sio2: '', ss: '', tds: '', notes: '' },
-  iiShift: { ph: '', po4: '', na2so3: '', talk: '', tfe: '', sio2: '', ss: '', tds: '', notes: '' },
-  iiiShift: { ph: '', po4: '', na2so3: '', talk: '', tfe: '', sio2: '', ss: '', tds: '', notes: '' },
+  iShift: { ph: '', po4: '', na2so3: '', talk: '', tfe: '', sio2: '', ss: '', tds: '' },
+  iiShift: { ph: '', po4: '', na2so3: '', talk: '', tfe: '', sio2: '', ss: '', tds: '' },
+  iiiShift: { ph: '', po4: '', na2so3: '', talk: '', tfe: '', sio2: '', ss: '', tds: '' },
 };
 
 function getSlotKeyFromInput(val) {
@@ -339,7 +339,7 @@ function createCbdRouter({ getNow = () => new Date() } = {}) {
       ['iShift', 'iiShift', 'iiiShift'].forEach((sKey) => {
         const slotKey = sKey === 'iShift' ? 'shift1' : (sKey === 'iiShift' ? 'shift2' : 'shift3');
         const sData = rawShifts ? (rawShifts[sKey] || rawShifts[slotKey] || {}) : (incomingSlots[slotKey] || {});
-        NUMERIC_FIELDS.forEach((f) => {
+        PARAM_FIELDS.forEach((f) => {
           const val = sData[f];
           if (val !== '' && val !== null && val !== undefined) {
             if (isNaN(Number(val))) {

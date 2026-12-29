@@ -25,12 +25,12 @@ import {
 const SLOTS = ['t11', 't13', 't15', 't17', 't19', 't21'];
 
 const DEFAULT_READINGS = [
-  { id: 't11', time: '11:00', sec200: { fnh3: '', cnh3: '' }, sec400: { fnh3: '', cnh3: '', hco3: '' }, finalOutlet: { fnh3: '', cnh3: '', hco3: '', pcl: '' }, notes: '' },
-  { id: 't13', time: '13:00', sec200: { fnh3: '', cnh3: '' }, sec400: { fnh3: '', cnh3: '', hco3: '' }, finalOutlet: { fnh3: '', cnh3: '', hco3: '', pcl: '' }, notes: '' },
-  { id: 't15', time: '15:00', sec200: { fnh3: '', cnh3: '' }, sec400: { fnh3: '', cnh3: '', hco3: '' }, finalOutlet: { fnh3: '', cnh3: '', hco3: '', pcl: '' }, notes: '' },
-  { id: 't17', time: '17:00', sec200: { fnh3: '', cnh3: '' }, sec400: { fnh3: '', cnh3: '', hco3: '' }, finalOutlet: { fnh3: '', cnh3: '', hco3: '', pcl: '' }, notes: '' },
-  { id: 't19', time: '19:00', sec200: { fnh3: '', cnh3: '' }, sec400: { fnh3: '', cnh3: '', hco3: '' }, finalOutlet: { fnh3: '', cnh3: '', hco3: '', pcl: '' }, notes: '' },
-  { id: 't21', time: '21:00', sec200: { fnh3: '', cnh3: '' }, sec400: { fnh3: '', cnh3: '', hco3: '' }, finalOutlet: { fnh3: '', cnh3: '', hco3: '', pcl: '' }, notes: '' },
+  { id: 't11', time: '11:00', sec200: { fnh3: '', cnh3: '' }, sec400: { fnh3: '', cnh3: '', hco3: '' }, finalOutlet: { fnh3: '', cnh3: '', hco3: '', pcl: '' } },
+  { id: 't13', time: '13:00', sec200: { fnh3: '', cnh3: '' }, sec400: { fnh3: '', cnh3: '', hco3: '' }, finalOutlet: { fnh3: '', cnh3: '', hco3: '', pcl: '' } },
+  { id: 't15', time: '15:00', sec200: { fnh3: '', cnh3: '' }, sec400: { fnh3: '', cnh3: '', hco3: '' }, finalOutlet: { fnh3: '', cnh3: '', hco3: '', pcl: '' } },
+  { id: 't17', time: '17:00', sec200: { fnh3: '', cnh3: '' }, sec400: { fnh3: '', cnh3: '', hco3: '' }, finalOutlet: { fnh3: '', cnh3: '', hco3: '', pcl: '' } },
+  { id: 't19', time: '19:00', sec200: { fnh3: '', cnh3: '' }, sec400: { fnh3: '', cnh3: '', hco3: '' }, finalOutlet: { fnh3: '', cnh3: '', hco3: '', pcl: '' } },
+  { id: 't21', time: '21:00', sec200: { fnh3: '', cnh3: '' }, sec400: { fnh3: '', cnh3: '', hco3: '' }, finalOutlet: { fnh3: '', cnh3: '', hco3: '', pcl: '' } },
 ];
 
 const SEWER_PARAMS = [
@@ -117,7 +117,6 @@ const SewerWaterAnalysisPage = ({ plantId = 'offset' }) => {
                 hco3: match.finalOutlet?.hco3 !== undefined && match.finalOutlet?.hco3 !== null ? String(match.finalOutlet.hco3) : '',
                 pcl: match.finalOutlet?.pcl !== undefined && match.finalOutlet?.pcl !== null ? String(match.finalOutlet.pcl) : '',
               },
-              notes: match.notes !== undefined && match.notes !== null ? String(match.notes) : '',
             };
           });
 
@@ -221,7 +220,7 @@ const SewerWaterAnalysisPage = ({ plantId = 'offset' }) => {
         const ov = String(orig[sec]?.[field] || '').trim();
         const cv = String(curr[sec]?.[field] || '').trim();
         return ov !== cv;
-      }) || String(orig.notes || '').trim() !== String(curr.notes || '').trim();
+      });
       if (slotChanged) {
         modifiedSlots.push(sk);
       }
@@ -461,10 +460,6 @@ const SewerWaterAnalysisPage = ({ plantId = 'offset' }) => {
                   className="py-2 px-3 text-center border-r border-slate-800 bg-emerald-950/80 font-black tracking-wider text-emerald-300"
                 >
                   &lt;----- FINAL OUTLET -----&gt;
-                </th>
-
-                <th rowSpan={2} className="py-2.5 px-3 min-w-[160px] text-center border-r border-slate-800">
-                  NOTES
                 </th>
 
                 <th rowSpan={2} className="py-2.5 px-3 w-24 text-center border-r border-slate-800">
@@ -810,29 +805,6 @@ const SewerWaterAnalysisPage = ({ plantId = 'offset' }) => {
                           {pclLimit.formattedRange || `${pclLimit.min}-${pclLimit.max}`}
                         </div>
                       )}
-                    </td>
-
-                    {/* NOTES */}
-                    <td className="py-2 px-1.5 text-center border-r border-slate-100">
-                      <input
-                        id={`sewer-input-${row.id}-notes`}
-                        type="text"
-                        value={row.notes || ''}
-                        disabled={slotDisabled}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setReadings((prev) =>
-                            prev.map((item) => (item.id === row.id ? { ...item, notes: val } : item))
-                          );
-                        }}
-                        placeholder={slotDisabled ? '—' : 'Reason / note...'}
-                        title={row.notes || 'Enter reason or note if no reading is available'}
-                        className={`w-full min-w-[145px] text-left py-1.5 px-2 text-xs font-medium rounded border transition focus:outline-none ${
-                          slotDisabled
-                            ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed select-none'
-                            : 'bg-white border-slate-300 text-slate-800 hover:border-slate-400 focus:border-blue-500'
-                        }`}
-                      />
                     </td>
 
                     {/* Slot Status Badge */}

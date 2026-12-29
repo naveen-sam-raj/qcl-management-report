@@ -292,12 +292,12 @@ const E501T501AnalysisPage = ({ plantId = 'sa', optionName = 'E 501 / T 501' }) 
       const slotKey = getShiftSlotKey(r.id, r.shift);
       if (isShiftDisabled(slotKey)) return;
       const origRow = originalReadings?.find(o => o.id === r.id);
-      const isDiff = [...NUMERIC_FIELDS, 'notes'].some(f => {
+      const isDiff = NUMERIC_FIELDS.some(f => {
         const origVal = origRow?.[f] ?? '';
         const curVal = r[f] ?? '';
         return origVal !== curVal;
       });
-      const hasAnyVal = [...NUMERIC_FIELDS, 'notes'].some(f => r[f] !== '' && r[f] !== null && r[f] !== undefined);
+      const hasAnyVal = NUMERIC_FIELDS.some(f => r[f] !== '' && r[f] !== null && r[f] !== undefined);
       if (hasAnyVal && isDiff) {
         modifiedShifts.push(slotKey);
       }
@@ -314,7 +314,7 @@ const E501T501AnalysisPage = ({ plantId = 'sa', optionName = 'E 501 / T 501' }) 
     }
 
     const filledRows = readings.filter(r =>
-      [...NUMERIC_FIELDS, 'notes'].some(f => r[f] !== '' && r[f] !== null && r[f] !== undefined)
+      NUMERIC_FIELDS.some(f => r[f] !== '' && r[f] !== null && r[f] !== undefined)
     );
 
     setConfirmData({
@@ -611,12 +611,6 @@ const E501T501AnalysisPage = ({ plantId = 'sa', optionName = 'E 501 / T 501' }) 
                     T 501 <span className="text-[10px] text-indigo-200 font-normal">(g/l)</span>
                   </th>
                 )}
-                <th
-                  rowSpan={2}
-                  className="py-3 px-3 text-center border-b border-slate-800 min-w-[160px]"
-                >
-                  <span className="text-indigo-300">NOTES</span>
-                </th>
 
               </tr>
               {/* Row 2: Sub-columns */}
@@ -1117,21 +1111,7 @@ const E501T501AnalysisPage = ({ plantId = 'sa', optionName = 'E 501 / T 501' }) 
                       </>
                     )}
 
-                    {/* NOTES */}
-                    <td className="py-2.5 px-3 align-top text-center">
-                      <input
-                        id={`input-${reading.id}-notes`}
-                        type="text"
-                        inputMode="text"
-                        disabled={isViewOnly || shiftDisabled}
-                        value={reading.notes ?? ''}
-                        onChange={(e) => handleCellChange(reading.id, 'notes', e.target.value)}
-                        placeholder={shiftDisabled ? '—' : 'Reason / note...'}
-                        title="Optional reason / note if values cannot be entered"
-                        className="w-full max-w-[170px] mx-auto text-center text-xs font-bold py-1.5 px-2 rounded-lg border-2 shadow-2xs transition-all focus:outline-none border-slate-300 bg-white hover:border-slate-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 text-slate-800 disabled:bg-slate-100 disabled:text-slate-400"
-                        aria-label={`${reading.shift} Notes`}
-                      />
-                    </td>
+
                   </tr>
                 );
               })}

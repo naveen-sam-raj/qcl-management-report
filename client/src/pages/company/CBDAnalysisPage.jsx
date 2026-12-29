@@ -60,16 +60,14 @@ const PARAMETERS = [
   { key: 'sio2',   label: 'SiO₂',   rawLabel: 'SiO2',   unit: 'ppm', placeholder: '0.00', step: '1' },
   { key: 'ss',     label: 'SS',     rawLabel: 'SS',     unit: 'ppm', placeholder: '0.00', step: '1' },
   { key: 'tds',    label: 'TDS',    rawLabel: 'TDS',    unit: 'ppm', placeholder: '0.00', step: '1' },
-  { key: 'notes',  label: 'NOTES',  rawLabel: 'NOTES',  unit: 'Reason / Note', placeholder: 'Reason / note...', isText: true },
 ];
 
-const PARAM_KEYS = ['ph', 'po4', 'na2so3', 'talk', 'tfe', 'sio2', 'ss', 'tds', 'notes'];
-const NUMERIC_PARAM_KEYS = ['ph', 'po4', 'na2so3', 'talk', 'tfe', 'sio2', 'ss', 'tds'];
+const PARAM_KEYS = ['ph', 'po4', 'na2so3', 'talk', 'tfe', 'sio2', 'ss', 'tds'];
 
 const buildEmptyData = () => ({
-  iShift:   { ph: '', po4: '', na2so3: '', talk: '', tfe: '', sio2: '', ss: '', tds: '', notes: '' },
-  iiShift:  { ph: '', po4: '', na2so3: '', talk: '', tfe: '', sio2: '', ss: '', tds: '', notes: '' },
-  iiiShift: { ph: '', po4: '', na2so3: '', talk: '', tfe: '', sio2: '', ss: '', tds: '', notes: '' },
+  iShift:   { ph: '', po4: '', na2so3: '', talk: '', tfe: '', sio2: '', ss: '', tds: '' },
+  iiShift:  { ph: '', po4: '', na2so3: '', talk: '', tfe: '', sio2: '', ss: '', tds: '' },
+  iiiShift: { ph: '', po4: '', na2so3: '', talk: '', tfe: '', sio2: '', ss: '', tds: '' },
 });
 
 const DEFAULT_LOCKS = {
@@ -214,7 +212,7 @@ const CBDAnalysisPage = ({ plantId = 'offset' }) => {
   // ── Cell Value Change ──
   const handleChange = useCallback((shiftKey, paramKey, value) => {
     if (isViewOnly) return;
-    if (paramKey !== 'notes' && !isValidDecimal(value)) return;
+    if (!isValidDecimal(value)) return;
     if (isShiftDisabled(shiftKey)) return;
 
     setData((prev) => ({
@@ -247,7 +245,7 @@ const CBDAnalysisPage = ({ plantId = 'offset' }) => {
     const newErrors = {};
 
     SHIFTS.forEach((s) => {
-      NUMERIC_PARAM_KEYS.forEach((p) => {
+      PARAM_KEYS.forEach((p) => {
         const val = data[s.key][p];
         if (val !== '' && val !== null && val !== undefined && isNaN(Number(val))) {
           newErrors[`${s.key}_${p}`] = 'Numbers only';
@@ -271,12 +269,7 @@ const CBDAnalysisPage = ({ plantId = 'offset' }) => {
         const cv = curShift[pk] ?? '';
         return String(ov).trim() !== String(cv).trim();
       });
-      const hasAnyVal = PARAM_KEYS.some((pk) => {
-        const v = curShift[pk];
-        return pk === 'notes'
-          ? String(v ?? '').trim() !== ''
-          : v !== '' && v !== null && v !== undefined;
-      });
+      const hasAnyVal = PARAM_KEYS.some((pk) => curShift[pk] !== '' && curShift[pk] !== null && curShift[pk] !== undefined);
       if (isDiff || (!lockedShifts?.[`${s.lockKey}Saved`] && hasAnyVal)) {
         modifiedShifts.push(s);
       }
@@ -298,7 +291,7 @@ const CBDAnalysisPage = ({ plantId = 'offset' }) => {
       const val = data[targetShift.key][p.key];
       return {
         label: p.label,
-        value: val ? (p.isText ? val : `${val}${p.unit ? ` ${p.unit}` : ''}`) : '—',
+        value: val ? `${val}${p.unit ? ` ${p.unit}` : ''}` : '—',
       };
     });
 
@@ -546,14 +539,13 @@ const CBDAnalysisPage = ({ plantId = 'offset' }) => {
 
                     {/* Parameter Input Cells */}
                     {PARAMETERS.map((param) => {
-                      const isTextField = Boolean(param.isText);
                       const cellVal = data[shift.key]?.[param.key] || '';
-                      const isInvalid = !isTextField && !!errors[`${shift.key}_${param.key}`];
+                      const isInvalid = !!errors[`${shift.key}_${param.key}`];
                       const errorMessage = errors[`${shift.key}_${param.key}`];
-                      const limit = isTextField ? null : getCellLimit('offset', 'cbd', 'day', param.key);
-                      const validation = !isTextField && limit && cellVal !== '' ? validateCellValue(cellVal, limit) : { isOutOfLimit: false };
+                      const limit = getCellLimit('offset', 'cbd', 'day', param.key);
+                      const validation = limit && cellVal !== '' ? validateCellValue(cellVal, limit) : { isOutOfLimit: false };
                       const isOutOfLimit = validation.isOutOfLimit;
-                      const isEdited = !isTextField && Boolean(
+                      const isEdited = Boolean(
                         editedFields[`${shift.key}_${param.key}`] ||
                         editedFields[`${shift.lockKey}_${param.key}`]
                       );
@@ -564,15 +556,14 @@ const CBDAnalysisPage = ({ plantId = 'offset' }) => {
                             <input
                               id={`cbd-input-${shift.key}-${param.key}`}
                               type="text"
-                              inputMode={isTextField ? 'text' : 'decimal'}
+                              inputMode="decimal"
                               value={cellVal}
                               disabled={disabled}
                               onChange={(e) =>
                                 handleChange(shift.key, param.key, e.target.value)
                               }
-                              placeholder={isTextField ? (disabled ? '—' : param.placeholder) : param.placeholder}
-                              title={isTextField ? cellVal || 'Enter reason or note if no reading is available' : undefined}
-                              className={`w-full ${isTextField ? 'min-w-[155px] max-w-[190px] text-left text-xs' : 'max-w-[95px] text-center text-sm font-mono'} mx-auto font-bold px-3 py-1.5 rounded-lg border-2 shadow-2xs transition-all focus:outline-none ${
+                              placeholder={param.placeholder}
+                              className={`w-full max-w-[95px] mx-auto text-center text-sm font-mono font-bold px-3 py-1.5 rounded-lg border-2 shadow-2xs transition-all focus:outline-none ${
                                 disabled
                                   ? 'border-slate-200 bg-slate-100 text-slate-500 cursor-not-allowed select-text'
                                   : isInvalid || isOutOfLimit

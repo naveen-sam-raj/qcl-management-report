@@ -529,12 +529,14 @@ const TFLAdminDashboard = () => {
 
           const computed = computePlantDonutData(pData, "count");
           const activeAnalyses = computed.analysesList.filter((a) => a.totalEntered > 0);
-          const hasOthers = false;
-          const displayAnalyses = activeAnalyses;
-          const othersList = [];
-          const othersCountAnalysis = 0;
-          const othersCount = 0;
-          const othersPct = 0;
+          const hasOthers = activeAnalyses.length > 6;
+          const displayAnalyses = hasOthers ? activeAnalyses.slice(0, 6) : activeAnalyses;
+          const othersList = hasOthers ? activeAnalyses.slice(6) : [];
+          const othersCountAnalysis = othersList.length;
+          const othersCount = othersList.reduce((sum, item) => sum + item.totalEntered, 0);
+          const othersPct = computed.totalEntered > 0
+            ? parseFloat(((othersCount / computed.totalEntered) * 100).toFixed(1))
+            : 0;
 
           return (
             <div
@@ -625,9 +627,9 @@ const TFLAdminDashboard = () => {
                       </div>
                     </div>
 
-                    {/* ── Right: Legend (All analyses visible) ── */}
-                    <div className="w-full flex-1 min-w-0 flex flex-col justify-start max-h-[190px] overflow-y-auto pr-1">
-                      <div className="pb-1 mb-1.5 border-b border-slate-100 text-[10px] font-bold text-slate-500 uppercase tracking-wider sticky top-0 bg-white">
+                    {/* ── Right: Legend ── */}
+                    <div className="w-full flex-1 min-w-0 flex flex-col justify-center">
+                      <div className="pb-1 mb-1.5 border-b border-slate-100 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
                         <span>{activeAnalyses.length} {activeAnalyses.length === 1 ? "analysis" : "analyses"}</span>
                       </div>
                       <div className="space-y-1">

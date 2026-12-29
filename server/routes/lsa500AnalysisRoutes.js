@@ -66,8 +66,7 @@ function getSlotKeyFromRow(row) {
 
 function isSlotEmpty(slotObj) {
   if (!slotObj) return true;
-  const notesEmpty = slotObj.notes === undefined || slotObj.notes === null || String(slotObj.notes).trim() === '';
-  return notesEmpty && LOCK_FIELDS.every((f) => {
+  return LOCK_FIELDS.every((f) => {
     const v = slotObj[f];
     return v === undefined || v === null || String(v).trim() === '';
   });
@@ -414,7 +413,6 @@ function createLSA500Router({ getNow = () => new Date() } = {}) {
             nacl: incomingSlots[sk]?.nacl ?? exRow?.nacl ?? '',
             bd: incomingSlots[sk]?.bd ?? exRow?.bd ?? '',
             turbidity: incomingSlots[sk]?.turbidity ?? exRow?.turbidity ?? '',
-            notes: incRow?.notes !== undefined ? String(incRow.notes).trim() : (exRow?.notes ?? ''),
             sampleSource: incRow?.sampleSource ?? exRow?.sampleSource ?? defRow.sampleSource ?? '',
             isDefault: true,
           });

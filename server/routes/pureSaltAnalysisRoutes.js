@@ -26,7 +26,7 @@ const SHIFT_DISPLAY_NAMES = {
   composition: 'COMPOSITION',
 };
 
-const defaultRow = () => ({ nacl: null, ca: null, mg: null, so4: null, ir: null, h2o: null, notes: '' });
+const defaultRow = () => ({ nacl: null, ca: null, mg: null, so4: null, ir: null, h2o: null });
 
 /**
  * Normalizes Map / Object for editedFields
@@ -301,7 +301,7 @@ function createPureSaltAnalysisRouter({ getNow = () => new Date() } = {}) {
         if (!newR) continue;
 
         let diffFound = false;
-        for (const p of [...PARAMETERS, 'notes']) {
+        for (const p of PARAMETERS) {
           const oVal = oldR[p] ?? null;
           let nVal = newR[p] ?? null;
           if (nVal === '') nVal = null;
@@ -395,9 +395,6 @@ function createPureSaltAnalysisRouter({ getNow = () => new Date() } = {}) {
               const v = targetIncoming[p];
               cleaned[p] = v !== '' && v !== null && v !== undefined ? Number(v) : null;
             }
-            cleaned.notes = targetIncoming.notes !== undefined && targetIncoming.notes !== null
-              ? String(targetIncoming.notes).trim()
-              : '';
             incomingShiftRows[u] = cleaned;
           } else if (shiftSlotsOnly[u]?.isSaved) {
             incomingShiftRows[u] = existingRows[u];

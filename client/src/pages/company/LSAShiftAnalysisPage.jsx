@@ -70,14 +70,13 @@ const PARAMETERS = [
   { key: 'ir',        label: 'IR',     rawLabel: 'IR',     unit: '%', isPercent: true,  placeholder: '0.000', step: '0.001' },
   { key: 'bd',        label: 'BD',     rawLabel: 'BD',     unit: 'g/L', isPercent: false, placeholder: '0.00', step: '1' },
   { key: 'turbidity', label: 'TURBIDITY SOLUTION', rawLabel: 'TURBIDITY', unit: 'NTU', isPercent: false, placeholder: '0.00', step: '1' },
-  { key: 'notes',     label: 'NOTES',  rawLabel: 'NOTES',  unit: '',  isPercent: false, placeholder: 'Reason / note...', isText: true },
 ];
 
 const buildEmptyData = () => ({
-  iShift:    { na2co3: '', nacl: '', fe: '', na2so4: '', vm: '', ir: '', bd: '', turbidity: '', notes: '' },
-  iiShift:   { na2co3: '', nacl: '', fe: '', na2so4: '', vm: '', ir: '', bd: '', turbidity: '', notes: '' },
-  iiiShift:  { na2co3: '', nacl: '', fe: '', na2so4: '', vm: '', ir: '', bd: '', turbidity: '', notes: '' },
-  composite: { na2co3: '', nacl: '', fe: '', na2so4: '', vm: '', ir: '', bd: '', turbidity: '', notes: '' },
+  iShift:    { na2co3: '', nacl: '', fe: '', na2so4: '', vm: '', ir: '', bd: '', turbidity: '' },
+  iiShift:   { na2co3: '', nacl: '', fe: '', na2so4: '', vm: '', ir: '', bd: '', turbidity: '' },
+  iiiShift:  { na2co3: '', nacl: '', fe: '', na2so4: '', vm: '', ir: '', bd: '', turbidity: '' },
+  composite: { na2co3: '', nacl: '', fe: '', na2so4: '', vm: '', ir: '', bd: '', turbidity: '' },
 });
 
 const getTodayAsiaKolkata = () => {
@@ -243,7 +242,7 @@ const LSAShiftAnalysisPage = ({ plantId = 'sa' }) => {
   const handleChange = useCallback((shiftKey, paramKey, value) => {
     if (isViewOnly) return;
     if (isShiftDisabled(shiftKey)) return;
-    if (paramKey !== 'notes' && !isValidDecimal(value)) return;
+    if (!isValidDecimal(value)) return;
 
     setData((prev) => ({
       ...prev,
@@ -284,7 +283,6 @@ const LSAShiftAnalysisPage = ({ plantId = 'sa' }) => {
 
     SHIFTS.forEach((s) => {
       PARAMETERS.forEach((p) => {
-        if (p.isText) return;
         const val = data[s.key]?.[p.key];
         if (val !== '' && val !== null && val !== undefined) {
           if (isNaN(Number(val))) {
@@ -566,14 +564,12 @@ const LSAShiftAnalysisPage = ({ plantId = 'sa' }) => {
                   <th
                     key={p.key}
                     className={`px-3 py-3 text-center text-xs font-extrabold uppercase tracking-wider text-slate-100 border-r border-slate-800/50 ${
-                      p.isText ? 'min-w-[160px]' : ''
-                    } ${
                       idx % 2 === 0 ? 'bg-slate-900/95' : 'bg-slate-900/85'
                     }`}
                   >
                     <div>{p.label}</div>
                     <div className="text-[10px] font-normal text-slate-400 lowercase tracking-normal">
-                      {p.isText ? 'Reason / Note' : p.unit}
+                      {p.unit}
                     </div>
                   </th>
                 ))}
@@ -609,24 +605,6 @@ const LSAShiftAnalysisPage = ({ plantId = 'sa' }) => {
                     {PARAMETERS.map((param) => {
                       const fieldKey = `${shift.key}_${param.key}`;
                       const cellVal = data[shift.key]?.[param.key] ?? '';
-                      if (param.isText) {
-                        return (
-                          <td key={param.key} className="px-3 py-2.5 text-center align-top">
-                            <input
-                              id={`lsa-input-${shift.key}-${param.key}`}
-                              type="text"
-                              inputMode="text"
-                              disabled={isViewOnly || shiftDisabled}
-                              value={cellVal}
-                              onChange={(e) => handleChange(shift.key, param.key, e.target.value)}
-                              placeholder={shiftDisabled ? '—' : param.placeholder}
-                              title="Optional reason / note if values cannot be entered"
-                              className="w-full max-w-[170px] mx-auto text-center text-xs font-bold px-2.5 py-1.5 rounded-lg border-2 shadow-2xs transition-all focus:outline-none border-slate-300 bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-900 disabled:bg-slate-100 disabled:text-slate-400"
-                              aria-label={`${shift.label} Notes`}
-                            />
-                          </td>
-                        );
-                      }
                       const isInvalid = !!errors[fieldKey];
                       const errorMessage = errors[fieldKey];
                       const isEdited = !!shiftEdits[param.key];

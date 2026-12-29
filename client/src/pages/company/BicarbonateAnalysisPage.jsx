@@ -262,7 +262,7 @@ const BicarbonateAnalysisPage = ({ plantId = 'sa' }) => {
     BICARB_SLOTS.forEach((sk) => {
       const curRow = readings.find(r => getSlotKey(r) === sk);
       const baseRow = baseline.find(r => getSlotKey(r) === sk);
-      const hasDiff = isValDiff(baseRow?.filter, curRow?.filter) || isValDiff(baseRow?.naclNa2co3, curRow?.naclNa2co3) || isValDiff(baseRow?.notes, curRow?.notes);
+      const hasDiff = isValDiff(baseRow?.filter, curRow?.filter) || isValDiff(baseRow?.naclNa2co3, curRow?.naclNa2co3);
       if (hasDiff) {
         changedSlotKeys.push(sk);
       }
@@ -281,8 +281,7 @@ const BicarbonateAnalysisPage = ({ plantId = 'sa' }) => {
     const targetSlot = changedSlotKeys[0];
     const targetRow = readings.find(r => getSlotKey(r) === targetSlot);
     const isEmpty = (!targetRow?.filter || String(targetRow.filter).trim() === '') &&
-                    (targetRow?.naclNa2co3 === undefined || targetRow?.naclNa2co3 === null || String(targetRow.naclNa2co3).trim() === '') &&
-                    (!targetRow?.notes || String(targetRow.notes).trim() === '');
+                    (targetRow?.naclNa2co3 === undefined || targetRow?.naclNa2co3 === null || String(targetRow.naclNa2co3).trim() === '');
     if (isEmpty) {
       showToast?.(`Cannot save empty slot ${targetSlot}. At least one measurement is required.`, 'warning');
       return;
@@ -451,9 +450,6 @@ const BicarbonateAnalysisPage = ({ plantId = 'sa' }) => {
                 <th className="px-4 py-2.5 text-xs font-extrabold tracking-wider uppercase text-center border-r border-slate-800">
                   NaCl / Na₂CO₃ (%)
                 </th>
-                <th className="px-4 py-2.5 text-xs font-extrabold tracking-wider uppercase text-center min-w-[170px]">
-                  NOTES
-                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200/80">
@@ -539,21 +535,6 @@ const BicarbonateAnalysisPage = ({ plantId = 'sa' }) => {
                         </div>
                       </div>
                     </td>
-
-                    {/* NOTES */}
-                    <td className="px-4 py-2">
-                      <input
-                        type="text"
-                        inputMode="text"
-                        disabled={disabled}
-                        value={reading.notes ?? ''}
-                        placeholder={disabled ? '—' : 'Reason / note...'}
-                        onChange={(e) => handleCellChange(reading.id, 'notes', e.target.value)}
-                        id={`bicarbonate-notes-${index}`}
-                        title="Optional reason / note if values cannot be entered"
-                        className="w-full max-w-[180px] mx-auto block px-2.5 py-1 text-xs font-bold text-center rounded border border-slate-300 transition outline-none focus:ring-2 focus:border-emerald-600 focus:ring-emerald-200 disabled:bg-slate-100 disabled:text-slate-400"
-                      />
-                    </td>
                   </tr>
                 );
               })}
@@ -563,10 +544,9 @@ const BicarbonateAnalysisPage = ({ plantId = 'sa' }) => {
                 <td colSpan={4} className="px-4 py-2.5 text-right text-slate-700 uppercase tracking-wider font-extrabold border-r border-slate-300">
                   Average NaCl / Na₂CO₃ (%):
                 </td>
-                <td className="px-4 py-2.5 text-center text-emerald-700 font-black text-sm border-r border-slate-300">
+                <td className="px-4 py-2.5 text-center text-emerald-700 font-black text-sm">
                   {stats.avg !== null ? `${stats.avg}%` : '—'}
                 </td>
-                <td className="px-4 py-2.5"></td>
               </tr>
             </tfoot>
           </table>

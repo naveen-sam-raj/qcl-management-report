@@ -34,12 +34,11 @@ import {
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const PARAMETERS = [
-  { key: 'p18',   label: 'BSS 18',  unit: '%', colClass: 'min-w-[110px] border-r border-slate-800/50' },
-  { key: 'p44',   label: 'BSS 44',  unit: '%', colClass: 'min-w-[110px] border-r border-slate-800/50' },
-  { key: 'p60',   label: 'BSS 60',  unit: '%', colClass: 'min-w-[110px] border-r border-slate-800/50' },
-  { key: 'p100',  label: 'BSS 100', unit: '%', colClass: 'min-w-[110px] border-r border-slate-800/50' },
-  { key: 'm100',  label: '-100',    unit: '%', colClass: 'min-w-[110px] border-r border-slate-800/50' },
-  { key: 'notes', label: 'NOTES',   unit: '', isText: true, colClass: 'min-w-[170px]' },
+  { key: 'p18',  label: 'BSS 18',  unit: '%', colClass: 'min-w-[110px] border-r border-slate-800/50' },
+  { key: 'p44',  label: 'BSS 44',  unit: '%', colClass: 'min-w-[110px] border-r border-slate-800/50' },
+  { key: 'p60',  label: 'BSS 60',  unit: '%', colClass: 'min-w-[110px] border-r border-slate-800/50' },
+  { key: 'p100', label: 'BSS 100', unit: '%', colClass: 'min-w-[110px] border-r border-slate-800/50' },
+  { key: 'm100', label: '-100',    unit: '%', colClass: 'min-w-[110px]' },
 ];
 
 const ROWS = [
@@ -283,7 +282,7 @@ const PureSaltSieveAnalysisPage = ({ plantId = 'acl' }) => {
 
   // ── Real-time input change with decimal validation & shift locking ──
   const handleChange = useCallback((rowKey, paramKey, value) => {
-    if (paramKey !== 'notes' && !isValidDecimal(value)) return;
+    if (!isValidDecimal(value)) return;
     if (isShiftDisabled(rowKey)) return; // Prevent edit if shift is disabled / locked
 
     setData((prev) => ({
@@ -327,7 +326,6 @@ const PureSaltSieveAnalysisPage = ({ plantId = 'acl' }) => {
     let hasError = false;
     ROWS.forEach((r) => {
       PARAMETERS.forEach((p) => {
-        if (p.isText) return;
         const val = data?.[r.key]?.[p.key] ?? '';
         if (val !== '' && val !== null && isNaN(Number(val))) {
           newErrors[`${r.key}_${p.key}`] = 'Enter numbers only';
@@ -352,7 +350,6 @@ const PureSaltSieveAnalysisPage = ({ plantId = 'acl' }) => {
       if (oldRow && !newRow) return false;
       return Object.keys(newRow).some((k) => {
         let oldVal = oldRow[k] ?? null;
-        if (oldVal === '') oldVal = null;
         let newVal = newRow[k] ?? null;
         if (newVal === '') newVal = null;
         if (oldVal !== null && newVal !== null && !isNaN(Number(oldVal)) && !isNaN(Number(newVal))) {
@@ -423,9 +420,6 @@ const PureSaltSieveAnalysisPage = ({ plantId = 'acl' }) => {
           Object.fromEntries(
             PARAMETERS.map((p) => {
               const val = data?.[r.key]?.[p.key];
-              if (p.isText) {
-                return [p.key, val !== null && val !== undefined ? String(val).trim() : ''];
-              }
               return [p.key, val !== '' && val !== null && val !== undefined ? parseFloat(val) : null];
             })
           ),
@@ -632,7 +626,7 @@ const PureSaltSieveAnalysisPage = ({ plantId = 'acl' }) => {
                       idx % 2 === 0 ? 'bg-slate-900/95' : 'bg-slate-900/85'
                     } ${p.colClass}`}
                   >
-                    <span>{p.label}</span>{p.unit ? <> <span className="text-[10px] text-blue-300 font-semibold lowercase">({p.unit})</span></> : null}
+                    <span>{p.label}</span> <span className="text-[10px] text-blue-300 font-semibold lowercase">({p.unit})</span>
                   </th>
                 ))}
               </tr>
@@ -667,16 +661,15 @@ const PureSaltSieveAnalysisPage = ({ plantId = 'acl' }) => {
                     {/* Parameter input cells */}
                     {PARAMETERS.map((param) => {
                       const cellVal = data?.[row.key]?.[param.key] ?? '';
-                      const isTextField = Boolean(param.isText);
-                      const limit = isTextField ? null : getCellLimit(plantId, 'pure-salt-sieve', row.key, param.key);
-                      const validation = isTextField ? { isOutOfLimit: false } : validateCellValue(cellVal, limit);
+                      const limit = getCellLimit(plantId, 'pure-salt-sieve', row.key, param.key);
+                      const validation = validateCellValue(cellVal, limit);
                       const isOutOfLimit = validation.isOutOfLimit;
                       const hasValue = cellVal !== '' && cellVal !== null && cellVal !== undefined;
 
                       return (
                         <td key={param.key} className="px-3 py-2 text-center align-top">
                           <div className="flex flex-col items-center justify-start min-h-[50px]">
-                            <div className={`relative w-full ${isTextField ? 'max-w-[170px]' : 'max-w-[100px]'}`}>
+                            <div className="relative w-full max-w-[100px]">
                               {(() => {
                                 const isDisabled = isShiftDisabled(row.key);
 
@@ -684,14 +677,14 @@ const PureSaltSieveAnalysisPage = ({ plantId = 'acl' }) => {
                                   <input
                                     id={`sieve-input-${row.key}-${param.key}`}
                                     type="text"
-                                    inputMode={isTextField ? 'text' : 'decimal'}
+                                    inputMode="decimal"
                                     readOnly={isDisabled}
                                     disabled={isDisabled}
                                     value={cellVal}
                                     onChange={(e) =>
                                       !isViewOnly && handleChange(row.key, param.key, e.target.value)
                                     }
-                                    placeholder={isDisabled ? '—' : isTextField ? 'Reason / note...' : '0.0'}
+                                    placeholder={isDisabled ? '—' : '0.0'}
                                     title={
                                       limit
                                         ? isOutOfLimit

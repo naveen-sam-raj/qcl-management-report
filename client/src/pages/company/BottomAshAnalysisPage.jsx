@@ -25,9 +25,9 @@ import {
 import { getCellLimit, validateCellValue } from '../../services/analysisValidation';
 
 const DEFAULT_READINGS = [
-  { id: '1', time: '07:00', combustible: '', gcv: '', moisture: '', notes: '' },
-  { id: '2', time: '15:00', combustible: '', gcv: '', moisture: '', notes: '' },
-  { id: '3', time: '23:00', combustible: '', gcv: '', moisture: '', notes: '' },
+  { id: '1', time: '07:00', combustible: '', gcv: '', moisture: '' },
+  { id: '2', time: '15:00', combustible: '', gcv: '', moisture: '' },
+  { id: '3', time: '23:00', combustible: '', gcv: '', moisture: '' },
 ];
 
 const DEFAULT_LOCKS = {
@@ -46,7 +46,6 @@ const DEFAULT_LOCKS = {
 };
 
 const NUMERIC_FIELDS = ['combustible', 'gcv', 'moisture'];
-const ALL_FIELDS = ['combustible', 'gcv', 'moisture', 'notes'];
 const isValidDecimal = (val) => val === '' || /^-?\d*\.?\d*$/.test(val);
 
 const BottomAshAnalysisPage = ({ plantId = 'offset' }) => {
@@ -147,7 +146,6 @@ const BottomAshAnalysisPage = ({ plantId = 'offset' }) => {
                 combustible: found.combustible !== undefined && found.combustible !== null ? String(found.combustible) : '',
                 gcv: found.gcv !== undefined && found.gcv !== null ? String(found.gcv) : '',
                 moisture: found.moisture !== undefined && found.moisture !== null ? String(found.moisture) : '',
-                notes: found.notes !== undefined && found.notes !== null ? String(found.notes) : '',
               };
             }
             return { ...defRow };
@@ -192,7 +190,7 @@ const BottomAshAnalysisPage = ({ plantId = 'offset' }) => {
   // ── Cell Value Change ──
   const handleCellChange = (rowId, field, value) => {
     if (isViewOnly) return;
-    if (field !== 'notes' && !isValidDecimal(value)) return;
+    if (!isValidDecimal(value)) return;
 
     setReadings((prev) =>
       prev.map((r) => {
@@ -261,15 +259,12 @@ const BottomAshAnalysisPage = ({ plantId = 'offset' }) => {
       const slotKey = getShiftSlotKey(r);
       if (isShiftDisabled(slotKey)) return;
       const origRow = originalReadings?.find((o) => o.id === r.id);
-      const isDiff = ALL_FIELDS.some((f) => {
+      const isDiff = NUMERIC_FIELDS.some((f) => {
         const origVal = origRow?.[f] ?? '';
         const curVal = r[f] ?? '';
         return String(origVal).trim() !== String(curVal).trim();
       });
-      const hasAnyVal = ALL_FIELDS.some((f) => {
-        const v = r[f];
-        return f === 'notes' ? String(v ?? '').trim() !== '' : v !== '' && v !== null && v !== undefined;
-      });
+      const hasAnyVal = NUMERIC_FIELDS.some((f) => r[f] !== '' && r[f] !== null && r[f] !== undefined);
       if (isDiff || (!lockedShifts?.[`${slotKey}Saved`] && hasAnyVal)) {
         modifiedShifts.push(slotKey);
       }
@@ -483,9 +478,6 @@ const BottomAshAnalysisPage = ({ plantId = 'offset' }) => {
                 <th className="py-2.5 px-4 text-center border-r border-slate-700">
                   MOISTURE <span className="text-[10px] text-slate-300 font-normal">(%)</span>
                 </th>
-                <th className="py-2.5 px-4 text-center min-w-[170px]">
-                  NOTES <span className="text-[10px] text-slate-300 font-normal">(Reason / Note)</span>
-                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs">
@@ -661,24 +653,6 @@ const BottomAshAnalysisPage = ({ plantId = 'offset' }) => {
                           {moistLimit.formattedRange || `${moistLimit.min}-${moistLimit.max}`}
                         </div>
                       )}
-                    </td>
-
-                    {/* NOTES */}
-                    <td className="py-3 px-4 text-center">
-                      <input
-                        id={`bottom-ash-input-${row.id}-notes`}
-                        type="text"
-                        value={row.notes || ''}
-                        disabled={disabled}
-                        onChange={(e) => handleCellChange(row.id, 'notes', e.target.value)}
-                        placeholder={disabled ? '—' : 'Reason / note...'}
-                        title={row.notes || 'Enter reason or note if no reading is available'}
-                        className={`w-full min-w-[155px] text-left text-xs font-medium py-1.5 px-3 rounded-lg border-2 transition shadow-2xs ${
-                          disabled
-                            ? 'border-slate-200 bg-slate-100 text-slate-500 cursor-not-allowed select-text'
-                            : 'border-slate-300 bg-white text-slate-900 focus:border-amber-600 focus:ring-2 focus:ring-amber-100'
-                        }`}
-                      />
                     </td>
                   </tr>
                 );
