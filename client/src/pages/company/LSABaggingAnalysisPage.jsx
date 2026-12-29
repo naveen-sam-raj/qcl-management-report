@@ -182,7 +182,7 @@ const LSABaggingAnalysisPage = ({ plantId = 'sa' }) => {
   const [lastSaved, setLastSaved] = useState(null);
   const [errors, setErrors] = useState({});
 
-  const [activeHourlyFilter, setActiveHourlyFilter] = useState('all');
+  const [activeHourlyFilter, setActiveHourlyFilter] = useState('Shift 1');
   const [newTimeInput, setNewTimeInput] = useState('');
 
   const [confirmModal, setConfirmModal] = useState({
@@ -579,8 +579,8 @@ const LSABaggingAnalysisPage = ({ plantId = 'sa' }) => {
       // Find which shift has modifications
       const changedShifts = [];
       for (const sDef of SHIFTS) {
-        const curRows = hourlyReadings.filter((r) => r.shift === sDef.name);
-        const oldRows = (originalHourlyReadings || []).filter((r) => r.shift === sDef.name);
+        const curRows = hourlyReadings.filter((r) => normalizeToShiftKey(r.shift) === sDef.key);
+        const oldRows = (originalHourlyReadings || []).filter((r) => normalizeToShiftKey(r.shift) === sDef.key);
 
         let hasDiff = false;
         if (curRows.length !== oldRows.length) {
@@ -588,7 +588,7 @@ const LSABaggingAnalysisPage = ({ plantId = 'sa' }) => {
         } else {
           for (const cr of curRows) {
             const er = oldRows.find((r) => r.time === cr.time);
-            if (!er || cr.nacl !== er.nacl || cr.bd !== er.bd) {
+            if (!er || cr.nacl !== er.nacl || cr.bd !== er.bd || String(cr.notes || '').trim() !== String(er.notes || '').trim()) {
               hasDiff = true;
               break;
             }
@@ -615,8 +615,11 @@ const LSABaggingAnalysisPage = ({ plantId = 'sa' }) => {
 
     const shiftDisplayName = SHIFTS.find((s) => s.key === targetShiftKey)?.name;
     const recordedHours = hourlyReadings.filter((r) => {
-      const rowMatches = r.shift === shiftDisplayName;
-      const hasVal = (r.nacl !== '' && r.nacl !== null && r.nacl !== undefined) || (r.bd !== '' && r.bd !== null && r.bd !== undefined);
+      const rowMatches = normalizeToShiftKey(r.shift) === targetShiftKey;
+      const hasVal =
+        (r.nacl !== '' && r.nacl !== null && r.nacl !== undefined) ||
+        (r.bd !== '' && r.bd !== null && r.bd !== undefined) ||
+        String(r.notes || '').trim() !== '';
       return rowMatches && hasVal;
     });
 
@@ -633,7 +636,7 @@ const LSABaggingAnalysisPage = ({ plantId = 'sa' }) => {
       message: `Are you sure you want to save the continuous hourly readings for ${shiftDisplayName}?`,
       items: recordedHours.map((r) => ({
         label: `${r.time} (${r.shift})`,
-        value: `NaCl: ${r.nacl ? r.nacl + '%' : '—'} | BD: ${r.bd ? r.bd + ' g/L' : '—'}`,
+        value: `NaCl: ${r.nacl ? r.nacl + '%' : '—'} | BD: ${r.bd ? r.bd + ' g/L' : '—'}${String(r.notes || '').trim() ? ` | Notes: ${String(r.notes).trim()}` : ''}`,
       })),
     });
   };
@@ -1088,7 +1091,7 @@ const LSABaggingAnalysisPage = ({ plantId = 'sa' }) => {
                 const rowShiftKey = normalizeToShiftKey(row.shift);
                 const isRowDisabled = isViewOnly || isShiftDisabled(rowShiftKey);
                 const rowShiftStatus = getShiftStatusInfo(rowShiftKey);
-                const isFilled = row.nacl !== '' || row.bd !== '';
+                const isFilled = row.nacl !== '' || row.bd !== '' || String(row.notes || '').trim() !== '';
                 const hourlyEdits = editedFields.hourly || {};
                 const isEditedNacl = !!(hourlyEdits[row.id]?.nacl || hourlyEdits[row.time]?.nacl);
                 const isEditedBd = !!(hourlyEdits[row.id]?.bd || hourlyEdits[row.time]?.bd);

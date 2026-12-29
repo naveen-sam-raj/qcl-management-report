@@ -214,6 +214,7 @@ function createLSA500Router({ getNow = () => new Date() } = {}) {
           nacl: row?.nacl ?? '',
           bd: row?.bd ?? '',
           turbidity: row?.turbidity ?? '',
+          notes: row?.notes ?? '',
         };
       }
 
@@ -226,6 +227,7 @@ function createLSA500Router({ getNow = () => new Date() } = {}) {
             nacl: row.nacl ?? '',
             bd: row.bd ?? '',
             turbidity: row.turbidity ?? '',
+            notes: row.notes !== undefined && row.notes !== null ? String(row.notes).trim() : '',
           };
         } else {
           incomingSlots[sk] = { ...existingSlots[sk] };
@@ -237,7 +239,7 @@ function createLSA500Router({ getNow = () => new Date() } = {}) {
       for (const sk of LSA500_SLOTS) {
         const ex = existingSlots[sk];
         const inc = incomingSlots[sk];
-        const hasDiff = LOCK_FIELDS.some(f => isValDiff(ex[f], inc[f]));
+        const hasDiff = LOCK_FIELDS.some(f => isValDiff(ex[f], inc[f])) || isValDiff(ex.notes, inc.notes);
         if (hasDiff) {
           changedSlots.push(sk);
         }

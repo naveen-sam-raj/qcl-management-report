@@ -185,6 +185,7 @@ function createFlyAshRouter({ getNow = () => new Date() } = {}) {
                 time: defRow.time,
                 combustible: found.combustible !== undefined && found.combustible !== null ? String(found.combustible) : '',
                 gcv: found.gcv !== undefined && found.gcv !== null ? String(found.gcv) : '',
+                notes: found.notes !== undefined && found.notes !== null ? String(found.notes) : '',
               };
             }
             return { ...defRow };
@@ -573,6 +574,7 @@ function createFlyAshRouter({ getNow = () => new Date() } = {}) {
           time: existingRow.time || incomingRow.time || defRow.time,
           combustible: slotVals.combustible !== undefined && slotVals.combustible !== null ? String(slotVals.combustible) : '',
           gcv: slotVals.gcv !== undefined && slotVals.gcv !== null ? String(slotVals.gcv) : '',
+          notes: slotVals.notes !== undefined && slotVals.notes !== null ? String(slotVals.notes).trim() : '',
         };
       });
 

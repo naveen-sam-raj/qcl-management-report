@@ -201,6 +201,7 @@ function createDistillerWasteRouter({ getNow = () => new Date() } = {}) {
               cnh3: rowData.cnh3 || '',
               tnh3: rowData.tnh3 || '',
               nahco3: rowData.nahco3 || '',
+              notes: rowData.notes !== undefined && rowData.notes !== null ? String(rowData.notes) : '',
             };
           });
 
@@ -562,6 +563,7 @@ function createDistillerWasteRouter({ getNow = () => new Date() } = {}) {
           cnh3: row?.cnh3 || '',
           tnh3: row?.tnh3 || '',
           nahco3: row?.nahco3 || '',
+          notes: row?.notes !== undefined && row?.notes !== null ? String(row.notes).trim() : '',
         };
       });
 

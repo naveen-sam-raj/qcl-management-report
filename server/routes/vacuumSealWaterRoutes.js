@@ -186,6 +186,7 @@ function createVacuumSealWaterRouter({ getNow = () => new Date() } = {}) {
                 fnh3: found.fnh3 !== undefined && found.fnh3 !== null ? String(found.fnh3) : '',
                 cnh3: found.cnh3 !== undefined && found.cnh3 !== null ? String(found.cnh3) : '',
                 ca: found.ca !== undefined && found.ca !== null ? String(found.ca).trim() : '',
+                notes: found.notes !== undefined && found.notes !== null ? String(found.notes) : '',
               };
             }
             return { ...defRow };
@@ -575,6 +576,7 @@ function createVacuumSealWaterRouter({ getNow = () => new Date() } = {}) {
           fnh3: slotVals.fnh3 !== undefined && slotVals.fnh3 !== null ? String(slotVals.fnh3) : '',
           cnh3: slotVals.cnh3 !== undefined && slotVals.cnh3 !== null ? String(slotVals.cnh3) : '',
           ca: slotVals.ca !== undefined && slotVals.ca !== null ? String(slotVals.ca).trim() : '',
+          notes: slotVals.notes !== undefined && slotVals.notes !== null ? String(slotVals.notes).trim() : '',
         };
       });
 

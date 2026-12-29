@@ -356,6 +356,7 @@ function createLSABaggingRouter({ getNow = () => new Date() } = {}) {
       SHIFT_KEYS.forEach((shiftKey) => {
         const shiftData = shiftAnalysis[shiftKey] || {};
         SHIFT_PARAMS.forEach((paramKey) => {
+          if (paramKey === 'notes') return;
           const val = shiftData[paramKey];
           if (val !== undefined && val !== null && val !== '') {
             const num = Number(val);
@@ -456,7 +457,7 @@ function createLSABaggingRouter({ getNow = () => new Date() } = {}) {
                 hasDiff = true;
                 break;
               }
-              if (isValueDifferent(er.nacl, ir.nacl) || isValueDifferent(er.bd, ir.bd)) {
+              if (isValueDifferent(er.nacl, ir.nacl) || isValueDifferent(er.bd, ir.bd) || isValueDifferent(er.notes, ir.notes)) {
                 hasDiff = true;
                 break;
               }
@@ -591,9 +592,59 @@ function createLSABaggingRouter({ getNow = () => new Date() } = {}) {
           }
         });
 
-        // Hourly saves do NOT advance the shift chain (default decision)
+        // Advance shift chain when hourly readings for a shift are saved so the next shift unlocks automatically
+        const updatedHourlyLockedSlots = JSON.parse(JSON.stringify(currentLockedSlots));
+        const targetHourlyIdx = SHIFT_KEYS.indexOf(targetHourlyShift);
+        if (!updatedHourlyLockedSlots[targetHourlyShift]?.isSaved) {
+          updatedHourlyLockedSlots[targetHourlyShift] = {
+            isSaved: true,
+            isLocked: false,
+            correctionUsed: false,
+          };
+          for (let p = 0; p < targetHourlyIdx; p++) {
+            updatedHourlyLockedSlots[SHIFT_KEYS[p]].isLocked = true;
+          }
+          if (targetHourlyIdx >= 0 && targetHourlyIdx + 1 < SHIFT_KEYS.length) {
+            updatedHourlyLockedSlots[SHIFT_KEYS[targetHourlyIdx + 1]].isLocked = false;
+          }
+        }
+        const hourlyAllLocked = SHIFT_KEYS.every((sk) => updatedHourlyLockedSlots[sk]?.isLocked);
+        const updatedHourlyFlatLocks = {
+          shift1Saved: updatedHourlyLockedSlots.shift1.isSaved,
+          shift1Locked: updatedHourlyLockedSlots.shift1.isLocked,
+          shift1Edits: updatedHourlyLockedSlots.shift1.correctionUsed ? 1 : 0,
+          shift1: updatedHourlyLockedSlots.shift1.isLocked,
+          s1Saved: updatedHourlyLockedSlots.shift1.isSaved,
+          s1Locked: updatedHourlyLockedSlots.shift1.isLocked,
+          s1Edits: updatedHourlyLockedSlots.shift1.correctionUsed ? 1 : 0,
+          s1: updatedHourlyLockedSlots.shift1.isLocked,
+
+          shift2Saved: updatedHourlyLockedSlots.shift2.isSaved,
+          shift2Locked: updatedHourlyLockedSlots.shift2.isLocked,
+          shift2Edits: updatedHourlyLockedSlots.shift2.correctionUsed ? 1 : 0,
+          shift2: updatedHourlyLockedSlots.shift2.isLocked,
+          s2Saved: updatedHourlyLockedSlots.shift2.isSaved,
+          s2Locked: updatedHourlyLockedSlots.shift2.isLocked,
+          s2Edits: updatedHourlyLockedSlots.shift2.correctionUsed ? 1 : 0,
+          s2: updatedHourlyLockedSlots.shift2.isLocked,
+
+          shift3Saved: updatedHourlyLockedSlots.shift3.isSaved,
+          shift3Locked: updatedHourlyLockedSlots.shift3.isLocked,
+          shift3Edits: updatedHourlyLockedSlots.shift3.correctionUsed ? 1 : 0,
+          shift3: updatedHourlyLockedSlots.shift3.isLocked,
+          s3Saved: updatedHourlyLockedSlots.shift3.isSaved,
+          s3Locked: updatedHourlyLockedSlots.shift3.isLocked,
+          s3Edits: updatedHourlyLockedSlots.shift3.correctionUsed ? 1 : 0,
+          s3: updatedHourlyLockedSlots.shift3.isLocked,
+
+          allPermanentlyLocked: hourlyAllLocked,
+          slots: updatedHourlyLockedSlots,
+        };
+
         const updatedHourlyDocPayload = {
           'data.hourlyReadings': hourlyReadings,
+          'data.lockedSlots': updatedHourlyLockedSlots,
+          'data.lockedShifts': updatedHourlyFlatLocks,
           'data.editedFields': editedFields,
           'data.editAuditHistory': editAuditHistory,
           'data.submittedBy': editor,
@@ -645,8 +696,8 @@ function createLSABaggingRouter({ getNow = () => new Date() } = {}) {
               analysisType: CANONICAL_ANALYSIS_TYPE,
               shiftAnalysis: existingShiftAnalysis,
               hourlyReadings,
-              lockedSlots: currentLockedSlots,
-              lockedShifts: currentFlatLocks,
+              lockedSlots: updatedHourlyLockedSlots,
+              lockedShifts: updatedHourlyFlatLocks,
               editedFields,
               editAuditHistory,
               submittedBy: editor,
@@ -665,8 +716,8 @@ function createLSABaggingRouter({ getNow = () => new Date() } = {}) {
             date: submissionDate,
             shiftAnalysis: existingShiftAnalysis,
             hourlyReadings,
-            lockedSlots: currentLockedSlots,
-            lockedShifts: currentFlatLocks,
+            lockedSlots: updatedHourlyLockedSlots,
+            lockedShifts: updatedHourlyFlatLocks,
             editedFields,
             editAuditHistory,
           },
@@ -674,15 +725,15 @@ function createLSABaggingRouter({ getNow = () => new Date() } = {}) {
             date: submissionDate,
             shiftAnalysis: existingShiftAnalysis,
             hourlyReadings,
-            lockedSlots: currentLockedSlots,
-            lockedShifts: currentFlatLocks,
+            lockedSlots: updatedHourlyLockedSlots,
+            lockedShifts: updatedHourlyFlatLocks,
             editedFields,
             editAuditHistory,
           },
           shiftAnalysis: existingShiftAnalysis,
           hourlyReadings,
-          lockedSlots: currentLockedSlots,
-          lockedShifts: currentFlatLocks,
+          lockedSlots: updatedHourlyLockedSlots,
+          lockedShifts: updatedHourlyFlatLocks,
           editedFields,
           editAuditHistory,
           statusFromApi: 'disabled',

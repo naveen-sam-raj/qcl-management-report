@@ -385,6 +385,10 @@ function createGasConcRouter({ getNow = () => new Date() } = {}) {
             r.bottomGas !== '' && r.bottomGas !== null && r.bottomGas !== undefined
               ? String(r.bottomGas)
               : '',
+          notes:
+            r.notes !== '' && r.notes !== null && r.notes !== undefined
+              ? String(r.notes).trim()
+              : '',
         };
       });
 
@@ -495,7 +499,8 @@ function createGasConcRouter({ getNow = () => new Date() } = {}) {
               isValueDifferent(er.seal, ir.seal) ||
               isValueDifferent(er.recoveryCo2Con, ir.recoveryCo2Con) ||
               isValueDifferent(er.cleaningGas, ir.cleaningGas) ||
-              isValueDifferent(er.bottomGas, ir.bottomGas)
+              isValueDifferent(er.bottomGas, ir.bottomGas) ||
+              isValueDifferent(er.notes, ir.notes)
             ) {
               hasDiff = true;
               break;
@@ -545,7 +550,8 @@ function createGasConcRouter({ getNow = () => new Date() } = {}) {
           const recEmpty = r.recoveryCo2Con === '' || r.recoveryCo2Con === null || r.recoveryCo2Con === undefined;
           const clnEmpty = r.cleaningGas === '' || r.cleaningGas === null || r.cleaningGas === undefined;
           const botEmpty = r.bottomGas === '' || r.bottomGas === null || r.bottomGas === undefined;
-          return recEmpty && clnEmpty && botEmpty;
+          const notesEmpty = r.notes === '' || r.notes === null || r.notes === undefined || String(r.notes).trim() === '';
+          return recEmpty && clnEmpty && botEmpty && notesEmpty;
         });
 
       if (isShiftEmpty) {
@@ -569,6 +575,7 @@ function createGasConcRouter({ getNow = () => new Date() } = {}) {
           storedUnits[sk][`${prefix}_cln`] = r.cleaningGas;
           storedUnits[sk][`${prefix}_bot`] = r.bottomGas;
           storedUnits[sk][`${prefix}_seal`] = r.seal;
+          storedUnits[sk][`${prefix}_notes`] = r.notes || '';
         });
 
         incomingUnits[sk] = {};
@@ -578,6 +585,7 @@ function createGasConcRouter({ getNow = () => new Date() } = {}) {
           incomingUnits[sk][`${prefix}_cln`] = r.cleaningGas;
           incomingUnits[sk][`${prefix}_bot`] = r.bottomGas;
           incomingUnits[sk][`${prefix}_seal`] = r.seal;
+          incomingUnits[sk][`${prefix}_notes`] = r.notes || '';
         });
       }
 

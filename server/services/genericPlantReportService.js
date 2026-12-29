@@ -95,6 +95,11 @@ const METADATA_KEYS = new Set([
   'section',
   'crystallizer',
   'reportFileName',
+  'isDefault',
+  'isCustom',
+  'isHourly',
+  'rowKey',
+  'slotKey',
 ]);
 
 /**
@@ -1372,12 +1377,9 @@ function renderTableBlock(
     labelConfig.columns.some((c) => (c.unit !== null && c.unit !== undefined && c.unit !== '') || (c.range !== null && c.range !== undefined && c.range !== ''))
   );
 
-  // Ensure NOTES column is included at the end of every analysis table if any row has notes
-  const hasAnyNotes =
-    Array.isArray(rowEntries) &&
-    rowEntries.some((r) => r.dataObj && r.dataObj.notes !== undefined && r.dataObj.notes !== null && String(r.dataObj.notes).trim() !== '');
-  const hasNotesCol = columns.some((c) => c.key === 'notes');
-  const effectiveColumns = hasAnyNotes && !hasNotesCol
+  // Always include NOTES column at the end of every analysis table
+  const hasNotesCol = columns.some((c) => String(c.key || '').toLowerCase() === 'notes');
+  const effectiveColumns = !hasNotesCol
     ? [...columns, { key: 'notes', label: 'NOTES', unit: '', range: '' }]
     : columns;
 
@@ -1443,7 +1445,7 @@ function renderTableBlock(
         key: col.key,
       });
       cell.value = val;
-      const isMissing = val === '*';
+      const isMissing = val === '' || val === '*';
 
       const mark = cellMarks ? cellMarks[col.key] : null;
       const isOol = col.key !== 'notes' && Boolean(mark?.isOutOfLimit);

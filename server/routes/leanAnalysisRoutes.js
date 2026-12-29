@@ -215,14 +215,20 @@ router.post('/', async (req, res) => {
 
     const hasSectionData = (secKey, rowsSource) => {
       const sec = rowsSource ? rowsSource[secKey] : null;
-      return sec && Object.values(sec).some((v) => v !== null && v !== '');
+      return sec && Object.entries(sec).some(([k, v]) => {
+        if (k === 'notes') return v !== null && v !== undefined && String(v).trim() !== '';
+        return v !== null && v !== undefined && v !== '';
+      });
     };
 
     const isSectionDiff = (secKey, oldRows, newRows) => {
       const oldSec = (oldRows && oldRows[secKey]) || {};
       const newSec = (newRows && newRows[secKey]) || {};
-      const paramList = secKey === 'day' ? DAY_PARAMS : SHIFT_PARAMS;
+      const paramList = secKey === 'day' ? [...DAY_PARAMS, 'notes'] : [...SHIFT_PARAMS, 'notes'];
       return paramList.some((p) => {
+        if (p === 'notes') {
+          return String(oldSec[p] ?? '').trim() !== String(newSec[p] ?? '').trim();
+        }
         let oVal = oldSec[p] ?? null;
         let nVal = newSec[p] ?? null;
         if (nVal === '') nVal = null;

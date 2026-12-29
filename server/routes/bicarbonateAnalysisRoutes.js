@@ -213,6 +213,7 @@ function createBicarbonateRouter({ getNow = () => new Date() } = {}) {
         existingSlots[sk] = {
           filter: row?.filter ?? '',
           naclNa2co3: row?.naclNa2co3 ?? '',
+          notes: row?.notes ?? '',
         };
       }
 
@@ -224,6 +225,7 @@ function createBicarbonateRouter({ getNow = () => new Date() } = {}) {
           incomingSlots[sk] = {
             filter: row.filter ?? '',
             naclNa2co3: row.naclNa2co3 ?? '',
+            notes: row.notes !== undefined && row.notes !== null ? String(row.notes).trim() : '',
           };
         } else {
           incomingSlots[sk] = { ...existingSlots[sk] };
@@ -235,7 +237,7 @@ function createBicarbonateRouter({ getNow = () => new Date() } = {}) {
       for (const sk of BICARB_SLOTS) {
         const ex = existingSlots[sk];
         const inc = incomingSlots[sk];
-        const hasDiff = LOCK_FIELDS.some(f => isValDiff(ex[f], inc[f]));
+        const hasDiff = LOCK_FIELDS.some(f => isValDiff(ex[f], inc[f])) || isValDiff(ex.notes, inc.notes);
         if (hasDiff) {
           changedSlots.push(sk);
         }

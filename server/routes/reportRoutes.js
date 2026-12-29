@@ -10,6 +10,7 @@ const { protect } = require('../middleware/auth');
 const { PlantAnalysisRecord } = require('../models');
 const { getOperatingDateIST } = require('../utils/operatingDate');
 const { authorizeRoles } = require('../middleware/rbac');
+const { generateDonutChartPng } = require('../utils/donutChartPng');
 
 router.use(protect);
 
@@ -409,10 +410,11 @@ function consolidateMultiDateAnalysisSheets({
         }
       }
 
-      // ─── 4. Template Rows from First Snapshot ───
+      // ─── 4. Template Rows from First Snapshot (skip per-date AVERAGE row) ───
       const templateRows = [];
       for (let r = firstDataRow; r <= dataEndRow; r++) {
         const labelCell = firstSheet.getCell(r, 1);
+        if (String(labelCell.value || '').trim().toUpperCase() === 'AVERAGE') continue;
         templateRows.push({
           label: labelCell.value,
           style: cloneStyle(labelCell),
@@ -423,6 +425,14 @@ function consolidateMultiDateAnalysisSheets({
       const dateSnapshotMap = new Map();
       for (const snap of snapshots) {
         dateSnapshotMap.set(snap.date, snap);
+      }
+
+      // Accumulators for overall average row & donut chart
+      const overallSums = new Map();
+      const overallCounts = new Map();
+      for (const mCol of masterColumns) {
+        overallSums.set(mCol.key, 0);
+        overallCounts.set(mCol.key, 0);
       }
 
       let currentDstRow = firstDataRow;
@@ -441,11 +451,16 @@ function consolidateMultiDateAnalysisSheets({
 
           for (let r = firstDataRow; r <= snapDataEnd; r++) {
             const srcRow = snapSheet.getRow(r);
+            const srcLabelCell = srcRow.getCell(1);
+            // Skip per-date AVERAGE rows; we emit one OVERALL AVERAGE row at the bottom
+            if (String(srcLabelCell.value || '').trim().toUpperCase() === 'AVERAGE') {
+              continue;
+            }
+
             const dstRow = dstSheet.getRow(currentDstRow);
             dstRow.height = srcRow.height;
 
             // Col 2: row label from source col 1
-            const srcLabelCell = srcRow.getCell(1);
             const dstLabelCell = dstRow.getCell(2);
             dstLabelCell.value = srcLabelCell.value;
             applyStyleToCell(dstLabelCell, cloneStyle(srcLabelCell));
@@ -460,15 +475,25 @@ function consolidateMultiDateAnalysisSheets({
             for (const mCol of masterColumns) {
               const mColIdx = masterColKeyMap.get(mCol.key);
               const dstCell = dstRow.getCell(mColIdx);
+              const isNotesCol = String(mCol.label || '').trim().toUpperCase() === 'NOTES';
 
               if (snapKeyColMap.has(mCol.key)) {
                 const srcColIdx = snapKeyColMap.get(mCol.key);
                 const srcCell = srcRow.getCell(srcColIdx);
-                dstCell.value = srcCell.value;
+                const val = srcCell.value;
+                dstCell.value = val;
                 applyStyleToCell(dstCell, cloneStyle(srcCell));
                 if (srcCell.note) dstCell.note = srcCell.note;
+
+                if (!isNotesCol && val !== null && val !== undefined && val !== '') {
+                  const num = typeof val === 'number' ? val : Number(String(val).trim());
+                  if (Number.isFinite(num)) {
+                    overallSums.set(mCol.key, (overallSums.get(mCol.key) || 0) + num);
+                    overallCounts.set(mCol.key, (overallCounts.get(mCol.key) || 0) + 1);
+                  }
+                }
               } else {
-                dstCell.value = '*';
+                dstCell.value = '';
                 applyStyleToCell(dstCell, NO_DATA_CELL_STYLE);
               }
             }
@@ -492,12 +517,50 @@ function consolidateMultiDateAnalysisSheets({
             for (const mCol of masterColumns) {
               const mColIdx = masterColKeyMap.get(mCol.key);
               const cell = dstRow.getCell(mColIdx);
-              cell.value = '*';
+              cell.value = '';
               applyStyleToCell(cell, NO_DATA_CELL_STYLE);
             }
             currentDstRow++;
           }
         }
+      }
+
+      // ─── Single OVERALL AVERAGE Row at Bottom of Table ───
+      const overallDataEndRow = currentDstRow - 1;
+      if (overallDataEndRow >= firstDataRow) {
+        const avgRow = dstSheet.getRow(currentDstRow);
+        avgRow.height = 24;
+        const avgStyle = {
+          font: { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF1E3A8A' } },
+          fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDBEAFE' } },
+          alignment: { vertical: 'middle', horizontal: 'center' },
+          border: THIN_BLACK_BORDER,
+        };
+
+        const avgDateCell = avgRow.getCell(1);
+        avgDateCell.value = 'TOTAL';
+        applyStyleToCell(avgDateCell, avgStyle);
+
+        const avgLabelCell = avgRow.getCell(2);
+        avgLabelCell.value = 'OVERALL AVERAGE';
+        applyStyleToCell(avgLabelCell, avgStyle);
+
+        for (const mCol of masterColumns) {
+          const mColIdx = masterColKeyMap.get(mCol.key);
+          const cell = avgRow.getCell(mColIdx);
+          const isNotesCol = String(mCol.label || '').trim().toUpperCase() === 'NOTES';
+          if (isNotesCol) {
+            cell.value = '';
+          } else {
+            const colLetter = dstSheet.getColumn(mColIdx).letter;
+            cell.value = {
+              formula: `IFERROR(ROUND(AVERAGE(${colLetter}${firstDataRow}:${colLetter}${overallDataEndRow}),2),"")`,
+            };
+            cell.numFmt = '0.00';
+          }
+          applyStyleToCell(cell, avgStyle);
+        }
+        currentDstRow++;
       }
 
       // ─── Legend & Extra Rows ───
@@ -542,6 +605,43 @@ function consolidateMultiDateAnalysisSheets({
             if (cell.note) dstCell.note = cell.note;
           });
           currentDstRow++;
+        }
+      }
+
+      // ─── Overall Average Donut Chart PNG below legend ───
+      const chartItems = [];
+      let totalValuesEntered = 0;
+      for (const mCol of masterColumns) {
+        const isNotesCol = String(mCol.label || '').trim().toUpperCase() === 'NOTES';
+        if (isNotesCol) continue;
+        const count = overallCounts.get(mCol.key) || 0;
+        const sum = overallSums.get(mCol.key) || 0;
+        totalValuesEntered += count;
+        if (count > 0) {
+          const avg = sum / count;
+          if (Number.isFinite(avg) && avg > 0) {
+            chartItems.push({ label: mCol.label, value: avg });
+          }
+        }
+      }
+
+      if (chartItems.length > 0) {
+        const chartResult = generateDonutChartPng({
+          title: 'OVERALL AVERAGE',
+          centerValue: totalValuesEntered,
+          centerLabel: 'VALUES ENTERED',
+          items: chartItems,
+        });
+        if (chartResult && chartResult.buffer) {
+          const imageId = masterWorkbook.addImage({
+            buffer: chartResult.buffer,
+            extension: 'png',
+          });
+          const chartStartRow = currentDstRow + 1;
+          dstSheet.addImage(imageId, {
+            tl: { col: 0, row: chartStartRow },
+            ext: { width: chartResult.width, height: chartResult.height },
+          });
         }
       }
 

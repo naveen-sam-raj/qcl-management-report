@@ -452,7 +452,7 @@ function createE501T501Router({ getNow = () => new Date() } = {}) {
       const targetExisting = existingRows[targetSlot] || {};
 
       // Check numeric inputs on target incoming unit
-      for (const pk of PARAM_KEYS) {
+      for (const pk of NUMERIC_PARAM_KEYS) {
         const val = targetIncoming[pk];
         if (val !== undefined && val !== null && val !== '') {
           if (isNaN(Number(val))) {
@@ -526,7 +526,7 @@ function createE501T501Router({ getNow = () => new Date() } = {}) {
       const shiftNumLabel = SHIFT_MAP[targetSlot].shift;
 
       if (isCorrection) {
-        PARAM_KEYS.forEach((pk) => {
+        NUMERIC_PARAM_KEYS.forEach((pk) => {
           const ov = targetExisting[pk];
           const nv = targetIncoming[pk];
           const oNum = ov !== '' && ov !== null && ov !== undefined ? Number(ov) : null;

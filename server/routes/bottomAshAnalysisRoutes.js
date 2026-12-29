@@ -186,6 +186,7 @@ function createBottomAshRouter({ getNow = () => new Date() } = {}) {
                 combustible: found.combustible !== undefined && found.combustible !== null ? String(found.combustible) : '',
                 gcv: found.gcv !== undefined && found.gcv !== null ? String(found.gcv) : '',
                 moisture: found.moisture !== undefined && found.moisture !== null ? String(found.moisture) : '',
+                notes: found.notes !== undefined && found.notes !== null ? String(found.notes) : '',
               };
             }
             return { ...defRow };
@@ -575,6 +576,7 @@ function createBottomAshRouter({ getNow = () => new Date() } = {}) {
           combustible: slotVals.combustible !== undefined && slotVals.combustible !== null ? String(slotVals.combustible) : '',
           gcv: slotVals.gcv !== undefined && slotVals.gcv !== null ? String(slotVals.gcv) : '',
           moisture: slotVals.moisture !== undefined && slotVals.moisture !== null ? String(slotVals.moisture) : '',
+          notes: slotVals.notes !== undefined && slotVals.notes !== null ? String(slotVals.notes).trim() : '',
         };
       });
 

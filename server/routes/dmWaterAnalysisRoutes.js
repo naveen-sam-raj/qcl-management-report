@@ -671,6 +671,7 @@ function createDmWaterRouter({ getNow = () => new Date() } = {}) {
           th: normalizeScalar(sourceRow.th),
           alk,
           sio2: normalizeScalar(sourceRow.sio2 || sourceRow.silica),
+          notes: sourceRow.notes !== undefined && sourceRow.notes !== null ? String(sourceRow.notes).trim() : '',
           p,
           m,
           isDefault: true,

@@ -227,6 +227,7 @@ function createSewerWaterRouter({ getNow = () => new Date() } = {}) {
               sec200: rowData.sec200,
               sec400: rowData.sec400,
               finalOutlet: rowData.finalOutlet,
+              notes: rowData.notes !== undefined && rowData.notes !== null ? String(rowData.notes) : '',
             };
           });
 
@@ -595,6 +596,7 @@ function createSewerWaterRouter({ getNow = () => new Date() } = {}) {
           sec200: row.sec200,
           sec400: row.sec400,
           finalOutlet: row.finalOutlet,
+          notes: row.notes !== undefined && row.notes !== null ? String(row.notes).trim() : '',
         };
       });
 

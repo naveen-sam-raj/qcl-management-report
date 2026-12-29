@@ -203,11 +203,11 @@ const createUser = async (req, res) => {
       status = 'active',
     } = req.body;
 
-    // 2. Validate required fields
-    if (!name || !email || !username || !password) {
+    // 2. Validate required fields (email is optional — if omitted, user has view-only access without email notifications)
+    if (!name || !username || !password) {
       return res.status(400).json({
         success: false,
-        message: 'Name, Email, Username, and Password are required.',
+        message: 'Name, Username, and Password are required.',
       });
     }
 
@@ -225,13 +225,15 @@ const createUser = async (req, res) => {
       });
     }
 
-    const cleanEmail = email.trim().toLowerCase();
+    const cleanEmail = email && String(email).trim() ? String(email).trim().toLowerCase() : null;
     const cleanUsername = username.trim().toLowerCase();
 
-    // 3. Check unique email and username directly in MongoDB
-    const existingEmail = await MongooseUser.findOne({ email: cleanEmail });
-    if (existingEmail) {
-      return res.status(400).json({ success: false, message: 'Email address is already in use.' });
+    // 3. Check unique email (only when provided) and username directly in MongoDB
+    if (cleanEmail) {
+      const existingEmail = await MongooseUser.findOne({ email: cleanEmail });
+      if (existingEmail) {
+        return res.status(400).json({ success: false, message: 'Email address is already in use.' });
+      }
     }
 
     const existingUsername = await MongooseUser.findOne({ username: cleanUsername });
@@ -324,10 +326,9 @@ const createUser = async (req, res) => {
       }
     }
 
-    // 7. Persist User Document directly to MongoDB
-    const newUser = await MongooseUser.create({
+    // 7. Persist User Document directly to MongoDB (omit email when not provided so sparse unique index allows multiple)
+    const userPayload = {
       name: name.trim(),
-      email: cleanEmail,
       username: cleanUsername,
       password, // Password hashed automatically by Mongoose pre('save') hook
       mobile: mobile ? String(mobile).trim() : '',
@@ -336,7 +337,11 @@ const createUser = async (req, res) => {
       companyAdmin: targetCompanyAdmin ? (targetCompanyAdmin._id || targetCompanyAdmin.id) : null,
       plant: verifiedPlantId,
       status: status || 'active',
-    });
+    };
+    if (cleanEmail) {
+      userPayload.email = cleanEmail;
+    }
+    const newUser = await MongooseUser.create(userPayload);
 
     // 8. Explicitly verify document write confirmation in MongoDB
     const confirmedUser = await MongooseUser.findById(newUser._id)
@@ -368,20 +373,22 @@ const createUser = async (req, res) => {
       console.warn('[User Controller] Audit log error:', e.message);
     }
 
-    // 10. Welcome Email with credentials (asynchronous, non-blocking)
-    try {
-      sendUserWelcomeEmail({
-        to: confirmedUser.email,
-        name: confirmedUser.name,
-        username: confirmedUser.username,
-        password: password,
-        role: confirmedUser.role,
-        companyName: confirmedUser.company?.name || 'SPIC Group',
-      }).catch((emailErr) => {
-        console.warn('[User Controller] Email delivery warning:', emailErr.message);
-      });
-    } catch (emailErr) {
-      console.warn('[User Controller] Email dispatch warning:', emailErr.message);
+    // 10. Welcome Email with credentials (only when user has an email address)
+    if (confirmedUser.email) {
+      try {
+        sendUserWelcomeEmail({
+          to: confirmedUser.email,
+          name: confirmedUser.name,
+          username: confirmedUser.username,
+          password: password,
+          role: confirmedUser.role,
+          companyName: confirmedUser.company?.name || 'SPIC Group',
+        }).catch((emailErr) => {
+          console.warn('[User Controller] Email delivery warning:', emailErr.message);
+        });
+      } catch (emailErr) {
+        console.warn('[User Controller] Email dispatch warning:', emailErr.message);
+      }
     }
 
     return res.status(201).json({
@@ -439,6 +446,7 @@ const updateUser = async (req, res) => {
     const { name, username, email, mobile, plantId, role, status } = req.body;
 
     const updates = {};
+    const unsetFields = {};
     if (name) updates.name = name.trim();
     if (username !== undefined) {
       const cleanUsername = String(username).trim().toLowerCase();
@@ -459,13 +467,17 @@ const updateUser = async (req, res) => {
         updates.username = cleanUsername;
       }
     }
-    if (email) {
-      const cleanEmail = email.trim().toLowerCase();
-      const existingEmail = await MongooseUser.findOne({ email: cleanEmail, _id: { $ne: req.params.id } });
-      if (existingEmail) {
-        return res.status(400).json({ success: false, message: 'Email address is already in use by another user.' });
+    if (email !== undefined) {
+      const cleanEmail = email && String(email).trim() ? String(email).trim().toLowerCase() : null;
+      if (cleanEmail) {
+        const existingEmail = await MongooseUser.findOne({ email: cleanEmail, _id: { $ne: req.params.id } });
+        if (existingEmail) {
+          return res.status(400).json({ success: false, message: 'Email address is already in use by another user.' });
+        }
+        updates.email = cleanEmail;
+      } else {
+        unsetFields.email = 1;
       }
-      updates.email = cleanEmail;
     }
     if (mobile !== undefined) updates.mobile = mobile ? String(mobile).trim() : '';
 
@@ -481,7 +493,11 @@ const updateUser = async (req, res) => {
     if (role) updates.role = role;
     if (status) updates.status = status;
 
-    const updatedUser = await MongooseUser.findByIdAndUpdate(req.params.id, { $set: updates }, { new: true })
+    const updateQuery = {};
+    if (Object.keys(updates).length > 0) updateQuery.$set = updates;
+    if (Object.keys(unsetFields).length > 0) updateQuery.$unset = unsetFields;
+
+    const updatedUser = await MongooseUser.findByIdAndUpdate(req.params.id, updateQuery, { new: true })
       .select('-password')
       .populate('company')
       .populate('plant');

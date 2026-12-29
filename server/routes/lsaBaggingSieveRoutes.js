@@ -212,6 +212,7 @@ function createLSABaggingSieveRouter({ getNow = () => new Date() } = {}) {
         SIEVE_FIELDS.forEach(({ key, legacyKey }) => {
           existingSlots[sk][key] = getValWithFallback(row, key, legacyKey);
         });
+        existingSlots[sk].notes = row?.notes ?? '';
       }
 
       // Reconstruct incoming slot readings
@@ -223,6 +224,7 @@ function createLSABaggingSieveRouter({ getNow = () => new Date() } = {}) {
           SIEVE_FIELDS.forEach(({ key, legacyKey }) => {
             incomingSlots[sk][key] = getValWithFallback(row, key, legacyKey);
           });
+          incomingSlots[sk].notes = row.notes !== undefined && row.notes !== null ? String(row.notes).trim() : '';
         } else {
           incomingSlots[sk] = { ...existingSlots[sk] };
         }
@@ -233,7 +235,7 @@ function createLSABaggingSieveRouter({ getNow = () => new Date() } = {}) {
       for (const sk of SIEVE_SLOTS) {
         const ex = existingSlots[sk];
         const inc = incomingSlots[sk];
-        const hasDiff = LOCK_FIELDS.some(f => isValDiff(ex[f], inc[f]));
+        const hasDiff = LOCK_FIELDS.some(f => isValDiff(ex[f], inc[f])) || isValDiff(ex.notes, inc.notes);
         if (hasDiff) {
           changedSlots.push(sk);
         }

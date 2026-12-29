@@ -668,6 +668,7 @@ function createBfwRouter({ getNow = () => new Date() } = {}) {
           tAlk,
           sio2: normalizeScalar(sourceRow.sio2),
           fe2o3: effectiveFe2o3,
+          notes: sourceRow.notes !== undefined && sourceRow.notes !== null ? String(sourceRow.notes).trim() : '',
           isDefault: true,
         };
       };

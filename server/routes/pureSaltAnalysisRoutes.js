@@ -15,6 +15,7 @@ const {
 const { getOperatingDateIST } = require('../utils/operatingDate');
 
 const PARAMETERS = ['nacl', 'ca', 'mg', 'so4', 'ir', 'h2o'];
+const ALL_ROW_FIELDS = ['nacl', 'ca', 'mg', 'so4', 'ir', 'h2o', 'notes'];
 const TARGET_ROWS = ['rawSalt', 'shift1', 'shift2', 'shift3', 'composition'];
 const SHIFT_ITEMS = ['shift1', 'shift2', 'shift3'];
 
@@ -301,13 +302,20 @@ function createPureSaltAnalysisRouter({ getNow = () => new Date() } = {}) {
         if (!newR) continue;
 
         let diffFound = false;
-        for (const p of [...PARAMETERS, 'notes']) {
-          const oVal = oldR[p] ?? null;
-          let nVal = newR[p] ?? null;
-          if (nVal === '') nVal = null;
-          if (isValueDifferent(oVal, nVal)) {
-            diffFound = true;
-            break;
+        for (const p of ALL_ROW_FIELDS) {
+          const oVal = oldR[p] ?? (p === 'notes' ? '' : null);
+          let nVal = newR[p] ?? (p === 'notes' ? '' : null);
+          if (p === 'notes') {
+            if (String(oVal).trim() !== String(nVal).trim()) {
+              diffFound = true;
+              break;
+            }
+          } else {
+            if (nVal === '') nVal = null;
+            if (isValueDifferent(oVal, nVal)) {
+              diffFound = true;
+              break;
+            }
           }
         }
         if (diffFound) {
@@ -370,6 +378,7 @@ function createPureSaltAnalysisRouter({ getNow = () => new Date() } = {}) {
           const v = targetIncoming[p];
           cleanedRow[p] = v !== '' && v !== null && v !== undefined ? Number(v) : null;
         }
+        cleanedRow.notes = targetIncoming.notes !== undefined && targetIncoming.notes !== null ? String(targetIncoming.notes).trim() : '';
 
         dotPathUpdates[`rows.${targetUnit}`] = cleanedRow;
         dotPathUpdates[`lockedShifts.${targetUnit}`] = true;
@@ -395,9 +404,7 @@ function createPureSaltAnalysisRouter({ getNow = () => new Date() } = {}) {
               const v = targetIncoming[p];
               cleaned[p] = v !== '' && v !== null && v !== undefined ? Number(v) : null;
             }
-            cleaned.notes = targetIncoming.notes !== undefined && targetIncoming.notes !== null
-              ? String(targetIncoming.notes).trim()
-              : '';
+            cleaned.notes = targetIncoming.notes !== undefined && targetIncoming.notes !== null ? String(targetIncoming.notes).trim() : '';
             incomingShiftRows[u] = cleaned;
           } else if (shiftSlotsOnly[u]?.isSaved) {
             incomingShiftRows[u] = existingRows[u];

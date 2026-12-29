@@ -561,7 +561,7 @@ const UserManagementPage = () => {
                             setEditFormData({
                               name: u.name,
                               username: u.username || '',
-                              email: u.email,
+                              email: u.email || '',
                               mobile: u.mobile || '',
                               plantId: u.plant?._id || u.plant || '',
                               role: u.role,
@@ -635,12 +635,11 @@ const UserManagementPage = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                Email Address *
+                Email Address <span className="text-[10px] font-normal normal-case text-slate-400">(Optional)</span>
               </label>
               <input
                 type="email"
-                required
-                placeholder="anand@tfl.in"
+                placeholder="Optional (leave blank for view-only)"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none"
@@ -806,11 +805,11 @@ const UserManagementPage = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                Email Address
+                Email Address <span className="text-[10px] font-normal normal-case text-slate-400">(Optional)</span>
               </label>
               <input
                 type="email"
-                required
+                placeholder="Optional (leave blank for view-only)"
                 value={editFormData.email}
                 onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
                 className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none"
