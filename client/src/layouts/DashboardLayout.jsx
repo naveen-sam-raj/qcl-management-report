@@ -3,6 +3,7 @@ import { Outlet, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Sidebar from '../components/common/Sidebar';
 import Navbar from '../components/common/Navbar';
+import ExtraSamplesPanel from '../components/common/ExtraSamplesPanel';
 import { Eye, ShieldAlert } from 'lucide-react';
 
 /**
@@ -92,6 +93,7 @@ const DashboardLayout = ({ requiredRole = null, requiredCompany = null }) => {
         >
           <div className="w-full max-w-none">
             <Outlet />
+            <ExtraSamplesPanel />
           </div>
         </main>
       </div>

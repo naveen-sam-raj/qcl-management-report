@@ -74,6 +74,7 @@ const cacl2AnalysisRoutes = require('./routes/cacl2AnalysisRoutes');
 const tflRoutes = require('./routes/tflRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
 const manualShiftEmailRoutes = require('./routes/manualShiftEmailRoutes');
+const extraSampleRoutes = require('./routes/extraSampleRoutes');
 const { initializeDefaultSuperAdmin } = require('./controllers/superAdminController');
 const autoPlantEmailMiddleware = require('./middleware/autoPlantEmailMiddleware');
 
@@ -137,6 +138,7 @@ app.use('/api/users', userRoutes);
 app.use('/api/plants', plantRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/manual-shift-email', manualShiftEmailRoutes);
+app.use('/api/extra-samples', extraSampleRoutes);
 app.use('/api/tfl', tflRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/logs', logRoutes);
