@@ -119,7 +119,7 @@ router.post('/', async (req, res) => {
         const oldRow = existingReadings.find((r) => r.id === rowId) || existingReadings[rIdx];
 
         if (oldRow) {
-          numericFields.forEach((f) => {
+          [...numericFields, 'notes'].forEach((f) => {
             const oVal = oldRow[f];
             const nVal = newRow[f];
             if (isValDiff(oVal, nVal)) {
@@ -156,7 +156,10 @@ router.post('/', async (req, res) => {
       unit: 'CaCl2',
       frequency: 'Day',
       analysisType: 'CaCl2 Analysis',
-      readings,
+      readings: readings.map((r) => ({
+        ...r,
+        notes: String(r?.notes || '').trim(),
+      })),
       isSaved: true,
       editCount: newEditCount,
       isLocked: newIsLocked,

@@ -81,6 +81,7 @@ const RawSaltAnalysisPage = ({ plantId = 'acl' }) => {
   // ── States (Date is strictly locked to Operating Date in Asia/Kolkata) ──
   const [date]                                      = useState(() => getOperatingDateIST());
   const [formData, setFormData]                     = useState(buildEmptyData());
+  const [notes, setNotes]                           = useState('');
   const [originalFormData, setOriginalFormData]     = useState(null);
   const [errors, setErrors]                         = useState({});
   const [saving, setSaving]                         = useState(false);
@@ -150,11 +151,13 @@ const RawSaltAnalysisPage = ({ plantId = 'acl' }) => {
 
             const recEditCount = record.editCount ?? record.data?.editCount ?? (record.isSaved ? 1 : 0);
             const recIsLocked = record.isLocked ?? record.data?.isLocked ?? (recEditCount >= 2);
+            setNotes(String(record.notes ?? record.data?.notes ?? fetchedParams?.notes ?? ''));
             setEditCount(recEditCount);
             setIsLocked(recIsLocked);
             setEditedFields(record.editedFields || record.data?.editedFields || {});
           } else {
             setFormData(buildEmptyData());
+            setNotes('');
             setOriginalFormData(null);
             setEditCount(0);
             setIsLocked(false);
@@ -162,6 +165,7 @@ const RawSaltAnalysisPage = ({ plantId = 'acl' }) => {
           }
         } else {
           setFormData(buildEmptyData());
+          setNotes('');
           setOriginalFormData(null);
           setEditCount(0);
           setIsLocked(false);
@@ -171,6 +175,7 @@ const RawSaltAnalysisPage = ({ plantId = 'acl' }) => {
         if (!active) return;
         console.warn('Could not fetch existing Raw Salt data', err);
         setFormData(buildEmptyData());
+        setNotes('');
         setOriginalFormData(null);
         setEditCount(0);
         setIsLocked(false);
@@ -250,9 +255,9 @@ const RawSaltAnalysisPage = ({ plantId = 'acl' }) => {
       return;
     }
 
-    const hasData = Object.values(formData).some((v) => v !== '');
+    const hasData = Object.values(formData).some((v) => v !== '') || String(notes || '').trim() !== '';
     if (!hasData) {
-      showToast?.('Please enter at least one measurement value for Raw Salt.', 'warning');
+      showToast?.('Please enter at least one measurement value or a reason/note for Raw Salt.', 'warning');
       return;
     }
 
@@ -261,6 +266,7 @@ const RawSaltAnalysisPage = ({ plantId = 'acl' }) => {
     setConfirmData({
       date,
       formData,
+      notes: String(notes || '').trim(),
       isFinalEdit,
     });
     setShowConfirmModal(true);
@@ -286,6 +292,7 @@ const RawSaltAnalysisPage = ({ plantId = 'acl' }) => {
             return [p.key, v !== '' && v !== null && v !== undefined ? parseFloat(v) : ''];
           })
         ),
+        notes: String(notes || '').trim(),
         submittedBy: user?.name || 'Plant Operator',
       };
 
@@ -570,6 +577,39 @@ const RawSaltAnalysisPage = ({ plantId = 'acl' }) => {
             })}
           </div>
 
+          {/* NOTES (Reason / Note) Row */}
+          <div className="px-4 py-3 border-t border-slate-100 bg-white flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="flex items-center gap-2 shrink-0">
+              <label htmlFor="rawsalt-notes" className="text-xs font-extrabold uppercase tracking-wider text-slate-800">
+                NOTES <span className="font-semibold normal-case text-slate-500">(Reason / Note)</span>
+              </label>
+              {editedFields.notes && (
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-black tracking-wider uppercase bg-amber-500 text-white shadow-2xs">
+                  EDITED
+                </span>
+              )}
+            </div>
+            <input
+              id="rawsalt-notes"
+              type="text"
+              disabled={!canEdit}
+              value={notes}
+              onChange={(e) => {
+                setNotes(e.target.value);
+                setSaveSuccess(false);
+                setSavePhase('idle');
+              }}
+              placeholder={canEdit ? 'Enter reason / note (e.g. No sample / Plant shutdown)...' : '—'}
+              className={`flex-1 px-3 py-1.5 text-xs font-semibold rounded-lg border-2 transition focus:outline-none ${
+                !canEdit
+                  ? 'border-slate-200 bg-slate-100 text-slate-600 cursor-not-allowed'
+                  : notes.trim() !== ''
+                  ? 'border-blue-500 bg-blue-50/40 text-blue-950 focus:ring-2 focus:ring-blue-200'
+                  : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-100'
+              }`}
+            />
+          </div>
+
           {/* Card Footer Info */}
           <div className="px-4 py-2 border-t border-slate-100 bg-slate-50/60 text-[11px] text-slate-500 flex items-center justify-between">
             <span>Raw Salt Input: Dissolution Stream & Brine Preparation Base</span>
@@ -594,12 +634,15 @@ const RawSaltAnalysisPage = ({ plantId = 'acl' }) => {
             : null
         }
         sectionTitle="Chemical Parameters (6 Fields)"
-        items={confirmData ? RAW_SALT_PARAMETERS.map((p) => ({
-          label: p.label,
-          value: confirmData.formData[p.key] !== '' && confirmData.formData[p.key] !== null && confirmData.formData[p.key] !== undefined
-            ? `${confirmData.formData[p.key]} %`
-            : '—',
-        })) : []}
+        items={confirmData ? [
+          ...RAW_SALT_PARAMETERS.map((p) => ({
+            label: p.label,
+            value: confirmData.formData[p.key] !== '' && confirmData.formData[p.key] !== null && confirmData.formData[p.key] !== undefined
+              ? `${confirmData.formData[p.key]} %`
+              : '—',
+          })),
+          ...(confirmData.notes ? [{ label: 'Notes / Reason', value: confirmData.notes }] : []),
+        ] : []}
         columns={2}
         recipientEmail={recipientEmail}
       />

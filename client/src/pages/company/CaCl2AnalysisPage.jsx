@@ -39,6 +39,7 @@ const DEFAULT_READINGS = [
     fnh3: '',
     cnh3: '',
     ss: '',
+    notes: '',
   },
 ];
 
@@ -141,8 +142,12 @@ const CaCl2AnalysisPage = ({ plantId = 'acl' }) => {
               (Array.isArray(record) ? record : null);
 
             if (fetchedReadings && Array.isArray(fetchedReadings) && fetchedReadings.length > 0) {
-              setReadings(fetchedReadings);
-              setOriginalData(JSON.parse(JSON.stringify(fetchedReadings)));
+              const normalized = fetchedReadings.map((r) => ({
+                ...r,
+                notes: r.notes !== undefined && r.notes !== null ? String(r.notes) : '',
+              }));
+              setReadings(normalized);
+              setOriginalData(JSON.parse(JSON.stringify(normalized)));
             } else {
               setReadings(DEFAULT_READINGS);
               setOriginalData(null);
@@ -226,6 +231,7 @@ const CaCl2AnalysisPage = ({ plantId = 'acl' }) => {
         fnh3: '',
         cnh3: '',
         ss: '',
+        notes: '',
       },
     ]);
     showToast?.('Added new sampling row for CaCl2.', 'info');
@@ -287,7 +293,7 @@ const CaCl2AnalysisPage = ({ plantId = 'acl' }) => {
     return readings.some((r, idx) => {
       const o = originalData[idx];
       if (!o) return true;
-      if (r.sample !== o.sample || r.time !== o.time) return true;
+      if (r.sample !== o.sample || r.time !== o.time || String(r.notes || '') !== String(o.notes || '')) return true;
       return NUMERIC_FIELDS.some((f) => {
         const nVal = r[f] !== '' && r[f] !== null && r[f] !== undefined ? String(r[f]) : '';
         const oVal = o[f] !== '' && o[f] !== null && o[f] !== undefined ? String(o[f]) : '';
@@ -340,6 +346,7 @@ const CaCl2AnalysisPage = ({ plantId = 'acl' }) => {
           fnh3: r.fnh3 !== '' && r.fnh3 !== null && r.fnh3 !== undefined ? parseFloat(r.fnh3) : null,
           cnh3: r.cnh3 !== '' && r.cnh3 !== null && r.cnh3 !== undefined ? parseFloat(r.cnh3) : null,
           ss: r.ss !== '' && r.ss !== null && r.ss !== undefined ? parseFloat(r.ss) : null,
+          notes: String(r.notes || '').trim(),
         })),
         submittedBy: user?.name || 'Shift Chemist',
       };
@@ -589,6 +596,11 @@ const CaCl2AnalysisPage = ({ plantId = 'acl' }) => {
                 <th className="py-3 px-2.5 w-32 text-center border-r border-slate-700">
                   <div className="text-white font-bold">SS</div>
                   <div className="text-[10px] font-normal text-amber-300 normal-case">PPM (±10)</div>
+                </th>
+
+                <th className="py-3 px-2.5 w-40 text-center border-r border-slate-700">
+                  <div className="text-white font-bold">NOTES</div>
+                  <div className="text-[10px] font-normal text-sky-300 normal-case">(Reason / Note)</div>
                 </th>
 
                 <th className="py-3 px-2 w-12 text-center">ACTION</th>
@@ -1061,6 +1073,35 @@ const CaCl2AnalysisPage = ({ plantId = 'acl' }) => {
                       })()}
                     </td>
 
+                    {/* NOTES (Reason / Note) */}
+                    <td className="py-2 px-2 border-r border-slate-100 align-top text-center">
+                      <div className="flex flex-col items-center gap-1 w-full">
+                        <input
+                          id={`cacl2-input-${row.id}-notes`}
+                          type="text"
+                          disabled={!canEdit}
+                          value={row.notes || ''}
+                          onChange={(e) => handleCellChange(row.id, 'notes', e.target.value)}
+                          placeholder={canEdit ? 'Reason / note...' : '—'}
+                          className={`w-full px-2 py-1 text-xs font-semibold text-center rounded border transition focus:outline-none ${
+                            !canEdit
+                              ? 'bg-slate-50 cursor-not-allowed border-slate-200 text-slate-700'
+                              : (row.notes || '').trim() !== ''
+                              ? 'border-indigo-400 bg-indigo-50/40 text-indigo-950 focus:ring-1 focus:ring-indigo-200'
+                              : 'bg-white border-slate-300 text-slate-800 hover:border-slate-400 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-100'
+                          }`}
+                        />
+                        {editedFields[`${row.id}_notes`] && (
+                          <span
+                            className="inline-flex items-center px-1.5 py-[1px] rounded bg-amber-100/90 border border-amber-300/70 text-amber-900 text-[8px] font-extrabold uppercase tracking-wider leading-none select-none"
+                            title="Value modified after initial save"
+                          >
+                            EDITED
+                          </span>
+                        )}
+                      </div>
+                    </td>
+
                     {/* ACTION */}
                     <td className="py-2.5 px-2 text-center align-top">
                       <button
@@ -1133,6 +1174,7 @@ const CaCl2AnalysisPage = ({ plantId = 'acl' }) => {
             { label: 'FNH3', value: r.fnh3 || '—' },
             { label: 'CNH3', value: r.cnh3 || '—' },
             { label: 'SS', value: r.ss || '—' },
+            ...(String(r.notes || '').trim() ? [{ label: 'Notes / Reason', value: String(r.notes).trim() }] : []),
           ],
         })) : null}
         recipientEmail={recipientEmail}

@@ -37,10 +37,12 @@ router.post('/', async (req, res) => {
     }
 
     const { chemical = {}, bss = {} } = payload;
+    const notes = String(payload.notes ?? chemical.notes ?? '').trim();
     const errors = [];
 
     // Validate chemical values
     Object.entries(chemical).forEach(([key, val]) => {
+      if (key === 'notes') return;
       if (val === '' || val === null || val === undefined) return;
       const num = Number(val);
       if (isNaN(num)) {
@@ -50,6 +52,7 @@ router.post('/', async (req, res) => {
 
     // Validate BSS values
     Object.entries(bss).forEach(([key, val]) => {
+      if (key === 'notes') return;
       if (val === '' || val === null || val === undefined) return;
       const num = Number(val);
       if (isNaN(num)) {
@@ -65,12 +68,12 @@ router.post('/', async (req, res) => {
       });
     }
 
-    const hasChemData = Object.values(chemical).some((v) => v !== '' && v !== null && v !== undefined);
-    const hasBssData = Object.values(bss).some((v) => v !== '' && v !== null && v !== undefined);
-    if (!hasChemData && !hasBssData) {
+    const hasChemData = Object.entries(chemical).some(([k, v]) => k !== 'notes' && v !== '' && v !== null && v !== undefined);
+    const hasBssData = Object.entries(bss).some(([k, v]) => k !== 'notes' && v !== '' && v !== null && v !== undefined);
+    if (!hasChemData && !hasBssData && !notes) {
       return res.status(400).json({
         success: false,
-        message: 'Please enter at least one measurement value for chemical or sieve parameters.',
+        message: 'Please enter at least one measurement value or a reason/note.',
       });
     }
 
@@ -165,6 +168,21 @@ router.post('/', async (req, res) => {
           });
         }
       });
+
+      const oldNotes = String(existingData.notes ?? existingChem.notes ?? '').trim();
+      if (oldNotes !== notes) {
+        editedFields.notes = true;
+        editAuditHistory.push({
+          section: 'notes',
+          field: 'notes',
+          oldValue: oldNotes || null,
+          newValue: notes || null,
+          editor: req.user?.name || payload.submittedBy || 'Plant Operator',
+          editorId: req.user?._id || null,
+          date: payload.date,
+          timestamp: new Date().toISOString(),
+        });
+      }
     }
 
     // Advance edit count
@@ -175,6 +193,7 @@ router.post('/', async (req, res) => {
     // Generate unique Save Event ID
     const saveEventId = `save_aclprod_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
 
+    const chemicalWithNotes = { ...chemical, notes };
     const updatedRecordData = {
       id: existingData.id || `acl_prod_${Date.now()}`,
       lastSaveEventId: saveEventId,
@@ -183,10 +202,11 @@ router.post('/', async (req, res) => {
       unit: 'ACL Product',
       frequency: 'Day',
       analysisType: 'ACL Product Analysis',
-      chemical,
-      chemicalData: chemical,
+      chemical: chemicalWithNotes,
+      chemicalData: chemicalWithNotes,
       bss,
       bssData: bss,
+      notes,
       isSaved: true,
       editCount: newEditCount,
       isLocked: newIsLocked,

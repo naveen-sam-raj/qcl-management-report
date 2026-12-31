@@ -37,6 +37,7 @@ router.post('/', async (req, res) => {
     }
 
     const { parameters = {} } = payload;
+    const notes = String(payload.notes ?? parameters.notes ?? '').trim();
     const errors = [];
 
     // Validate parameters
@@ -61,12 +62,12 @@ router.post('/', async (req, res) => {
     const hasData = paramKeys.some((k) => {
       const val = parameters[k];
       return val !== '' && val !== null && val !== undefined;
-    });
+    }) || notes !== '';
 
     if (!hasData) {
       return res.status(400).json({
         success: false,
-        message: 'Please enter at least one measurement value for Raw Salt parameters.',
+        message: 'Please enter at least one measurement value or a reason/note for Raw Salt parameters.',
       });
     }
 
@@ -132,6 +133,21 @@ router.post('/', async (req, res) => {
           });
         }
       });
+
+      const oldNotes = String(existingData.notes ?? existingParams.notes ?? '').trim();
+      if (oldNotes !== notes) {
+        editedFields.notes = true;
+        editAuditHistory.push({
+          section: 'notes',
+          field: 'notes',
+          oldValue: oldNotes || null,
+          newValue: notes || null,
+          editor: req.user?.name || payload.submittedBy || 'Plant Operator',
+          editorId: req.user?._id || null,
+          date: payload.date,
+          timestamp: new Date().toISOString(),
+        });
+      }
     }
 
     // Advance edit count
@@ -149,6 +165,7 @@ router.post('/', async (req, res) => {
       so4: parameters.so4 !== '' && parameters.so4 !== null && parameters.so4 !== undefined ? String(parameters.so4) : '',
       ir: parameters.ir !== '' && parameters.ir !== null && parameters.ir !== undefined ? String(parameters.ir) : '',
       h2o: parameters.h2o !== '' && parameters.h2o !== null && parameters.h2o !== undefined ? String(parameters.h2o) : '',
+      notes,
     };
 
     const updatedRecordData = {
@@ -160,6 +177,7 @@ router.post('/', async (req, res) => {
       frequency: 'Day',
       analysisType: 'Raw Salt Analysis',
       parameters: formattedParameters,
+      notes,
       isSaved: true,
       editCount: newEditCount,
       isLocked: newIsLocked,

@@ -100,6 +100,7 @@ const ACLProductAnalysisPage = ({ plantId = 'acl' }) => {
   const [date]                                      = useState(() => getOperatingDateIST());
   const [chemicalData, setChemicalData]             = useState(buildEmptyChemicalData());
   const [bssData, setBssData]                       = useState(buildEmptyBssData());
+  const [notes, setNotes]                           = useState('');
   const [originalChemData, setOriginalChemData]     = useState(null);
   const [originalBssData, setOriginalBssData]       = useState(null);
   const [errors, setErrors]                         = useState({});
@@ -180,12 +181,14 @@ const ACLProductAnalysisPage = ({ plantId = 'acl' }) => {
 
             const recEditCount = record.editCount ?? record.data?.editCount ?? (record.isSaved ? 1 : 0);
             const recIsLocked = record.isLocked ?? record.data?.isLocked ?? (recEditCount >= 2);
+            setNotes(String(record.notes ?? record.data?.notes ?? fetchedChem?.notes ?? ''));
             setEditCount(recEditCount);
             setIsLocked(recIsLocked);
             setEditedFields(record.editedFields || record.data?.editedFields || {});
           } else {
             setChemicalData(buildEmptyChemicalData());
             setBssData(buildEmptyBssData());
+            setNotes('');
             setOriginalChemData(null);
             setOriginalBssData(null);
             setEditCount(0);
@@ -195,6 +198,7 @@ const ACLProductAnalysisPage = ({ plantId = 'acl' }) => {
         } else {
           setChemicalData(buildEmptyChemicalData());
           setBssData(buildEmptyBssData());
+          setNotes('');
           setOriginalChemData(null);
           setOriginalBssData(null);
           setEditCount(0);
@@ -206,6 +210,7 @@ const ACLProductAnalysisPage = ({ plantId = 'acl' }) => {
         console.warn('Could not fetch existing ACL Product data', err);
         setChemicalData(buildEmptyChemicalData());
         setBssData(buildEmptyBssData());
+        setNotes('');
         setOriginalChemData(null);
         setOriginalBssData(null);
         setEditCount(0);
@@ -332,9 +337,10 @@ const ACLProductAnalysisPage = ({ plantId = 'acl' }) => {
 
     const hasChemData = Object.values(chemicalData).some((v) => v !== '');
     const hasBssData  = Object.values(bssData).some((v) => v !== '');
+    const hasNotes    = String(notes || '').trim() !== '';
 
-    if (!hasChemData && !hasBssData) {
-      showToast?.('Please enter at least one measurement value.', 'warning');
+    if (!hasChemData && !hasBssData && !hasNotes) {
+      showToast?.('Please enter at least one measurement value or a reason/note.', 'warning');
       return;
     }
 
@@ -345,6 +351,7 @@ const ACLProductAnalysisPage = ({ plantId = 'acl' }) => {
       chemicalData,
       bssData,
       bssTotal,
+      notes: String(notes || '').trim(),
       isFinalEdit,
     });
     setShowConfirmModal(true);
@@ -375,6 +382,7 @@ const ACLProductAnalysisPage = ({ plantId = 'acl' }) => {
             return [p.key, v !== '' && v !== null && v !== undefined ? parseFloat(v) : null];
           })
         ),
+        notes: String(notes || '').trim(),
         submittedBy: user?.name || 'Plant Operator',
       };
 
@@ -781,6 +789,41 @@ const ACLProductAnalysisPage = ({ plantId = 'acl' }) => {
 
       </div>
 
+      {/* ── NOTES (Reason / Note) Card ── */}
+      <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs px-5 py-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="flex items-center gap-2 shrink-0">
+            <label htmlFor="aclproduct-notes" className="text-xs font-extrabold uppercase tracking-wider text-slate-800">
+              NOTES <span className="font-semibold normal-case text-slate-500">(Reason / Note)</span>
+            </label>
+            {editedFields.notes && (
+              <span className="inline-flex items-center px-1.5 py-[1px] rounded bg-amber-100/90 border border-amber-300/70 text-amber-900 text-[8.5px] font-extrabold uppercase tracking-wider leading-none select-none">
+                EDITED
+              </span>
+            )}
+          </div>
+          <input
+            id="aclproduct-notes"
+            type="text"
+            disabled={!canEdit}
+            value={notes}
+            onChange={(e) => {
+              setNotes(e.target.value);
+              setSaveSuccess(false);
+              setSavePhase('idle');
+            }}
+            placeholder={canEdit ? 'Enter reason / note (e.g. No sample / Plant shutdown)...' : '—'}
+            className={`flex-1 px-3 py-2 text-xs font-semibold rounded-lg border-2 transition focus:outline-none ${
+              !canEdit
+                ? 'bg-slate-50 cursor-not-allowed border-slate-200 text-slate-600'
+                : notes.trim() !== ''
+                ? 'border-blue-500 bg-blue-50/40 text-blue-950 focus:ring-2 focus:ring-blue-200'
+                : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-100'
+            }`}
+          />
+        </div>
+      </div>
+
       {/* ── Save Confirmation Modal ── */}
       <ConfirmSaveModal
         isOpen={Boolean(showConfirmModal && confirmData)}
@@ -814,10 +857,13 @@ const ACLProductAnalysisPage = ({ plantId = 'acl' }) => {
           },
           {
             title: `BSS Sieve Analysis (9 Mesh Sizes) — Recovery: ${confirmData.bssTotal?.count > 0 ? `${confirmData.bssTotal.sum.toFixed(1)} %` : '—'}`,
-            items: BSS_PARAMETERS.map((p) => ({
-              label: p.label,
-              value: confirmData.bssData[p.key],
-            })),
+            items: [
+              ...BSS_PARAMETERS.map((p) => ({
+                label: p.label,
+                value: confirmData.bssData[p.key],
+              })),
+              ...(confirmData.notes ? [{ label: 'Notes / Reason', value: confirmData.notes }] : []),
+            ],
           },
         ] : null}
         recipientEmail={recipientEmail}

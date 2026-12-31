@@ -66,13 +66,15 @@ router.post('/', async (req, res) => {
 
     const hasData = tanks.some((tankKey) => {
       const tankObj = rows[tankKey] || {};
-      return paramKeys.some((k) => tankObj[k] !== '' && tankObj[k] !== null && tankObj[k] !== undefined);
+      const hasParam = paramKeys.some((k) => tankObj[k] !== '' && tankObj[k] !== null && tankObj[k] !== undefined);
+      const hasNotes = String(tankObj.notes || '').trim() !== '';
+      return hasParam || hasNotes;
     });
 
     if (!hasData) {
       return res.status(400).json({
         success: false,
-        message: 'Please enter at least one measurement value for TK 109 or TK 110.',
+        message: 'Please enter at least one measurement value or a reason/note for TK 109 or TK 110.',
       });
     }
 
@@ -122,12 +124,12 @@ router.post('/', async (req, res) => {
     // Merge rows: preserve tank data if one tank is saved or partial
     const mergedRows = {
       tk109: {
-        nacl: '', ca: '', mg: '', so4: '',
+        nacl: '', ca: '', mg: '', so4: '', notes: '',
         ...(existingRows.tk109 || {}),
         ...(rows.tk109 || {}),
       },
       tk110: {
-        nacl: '', ca: '', mg: '', so4: '',
+        nacl: '', ca: '', mg: '', so4: '', notes: '',
         ...(existingRows.tk110 || {}),
         ...(rows.tk110 || {}),
       },
@@ -139,6 +141,7 @@ router.post('/', async (req, res) => {
         const v = mergedRows[t][p];
         mergedRows[t][p] = v !== undefined && v !== null && v !== '' ? String(v) : '';
       });
+      mergedRows[t].notes = String(mergedRows[t].notes || '').trim();
     });
 
     // 5. Track Field-Level EDITED Badges on subsequent save
@@ -146,7 +149,7 @@ router.post('/', async (req, res) => {
       tanks.forEach((tankKey) => {
         const oldTank = existingRows[tankKey] || {};
         const newTank = mergedRows[tankKey] || {};
-        paramKeys.forEach((paramKey) => {
+        [...paramKeys, 'notes'].forEach((paramKey) => {
           const oVal = oldTank[paramKey];
           const nVal = newTank[paramKey];
           if (isValDiff(oVal, nVal)) {

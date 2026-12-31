@@ -41,7 +41,13 @@ const ROWS = [
 
 const buildEmptyData = () =>
   Object.fromEntries(
-    ROWS.map((r) => [r.key, Object.fromEntries(PARAMETERS.map((p) => [p.key, '']))])
+    ROWS.map((r) => [
+      r.key,
+      {
+        ...Object.fromEntries(PARAMETERS.map((p) => [p.key, ''])),
+        notes: '',
+      },
+    ])
   );
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -170,6 +176,7 @@ const BrineAnalysisPage = ({ plantId = 'acl' }) => {
                   const val = tankData[p.key];
                   populated[r.key][p.key] = val !== undefined && val !== null ? String(val) : '';
                 });
+                populated[r.key].notes = tankData.notes !== undefined && tankData.notes !== null ? String(tankData.notes) : '';
               });
               setData(populated);
               setOriginalData(JSON.parse(JSON.stringify(populated)));
@@ -237,6 +244,17 @@ const BrineAnalysisPage = ({ plantId = 'acl' }) => {
     setSavePhase('idle');
   }, [canEdit]);
 
+  // ── Notes / Reason text change ──
+  const handleNotesChange = useCallback((rowKey, value) => {
+    if (!canEdit) return;
+    setData((prev) => ({
+      ...prev,
+      [rowKey]: { ...prev[rowKey], notes: value },
+    }));
+    setSaveSuccess(false);
+    setSavePhase('idle');
+  }, [canEdit]);
+
   // ── Reset Handler ──
   const handleReset = useCallback(() => {
     if (!canEdit) return;
@@ -283,10 +301,10 @@ const BrineAnalysisPage = ({ plantId = 'acl' }) => {
     }
 
     const hasData = ROWS.some((r) =>
-      PARAMETERS.some((p) => data[r.key][p.key] !== '')
+      PARAMETERS.some((p) => data[r.key][p.key] !== '') || String(data[r.key].notes || '').trim() !== ''
     );
     if (!hasData) {
-      showToast?.('Please enter at least one measurement value for TK 109 or TK 110.', 'warning');
+      showToast?.('Please enter at least one measurement value or a reason/note for TK 109 or TK 110.', 'warning');
       return;
     }
 
@@ -320,12 +338,15 @@ const BrineAnalysisPage = ({ plantId = 'acl' }) => {
         rows: Object.fromEntries(
           ROWS.map((r) => [
             r.key,
-            Object.fromEntries(
-              PARAMETERS.map((p) => {
-                const val = data[r.key][p.key];
-                return [p.key, val !== '' ? parseFloat(val) : null];
-              })
-            ),
+            {
+              ...Object.fromEntries(
+                PARAMETERS.map((p) => {
+                  const val = data[r.key][p.key];
+                  return [p.key, val !== '' ? parseFloat(val) : null];
+                })
+              ),
+              notes: String(data[r.key].notes || '').trim(),
+            },
           ])
         ),
       };
@@ -536,6 +557,9 @@ const BrineAnalysisPage = ({ plantId = 'acl' }) => {
                     <span>{p.label}</span> <span className="text-[10px] text-blue-300 font-semibold lowercase">({p.unit})</span>
                   </th>
                 ))}
+                <th className="px-4 py-3.5 text-center text-xs font-extrabold uppercase tracking-wider text-slate-100 bg-slate-900/95 min-w-[180px] border-l border-slate-800">
+                  NOTES <span className="text-[10px] text-blue-300 font-semibold normal-case">(Reason / Note)</span>
+                </th>
               </tr>
             </thead>
 
@@ -670,6 +694,33 @@ const BrineAnalysisPage = ({ plantId = 'acl' }) => {
                         </td>
                       );
                     })}
+
+                    {/* Notes / Reason Column */}
+                    <td className="px-4 py-3.5 text-center align-top border-l border-slate-200/70">
+                      <div className="flex flex-col items-center justify-start min-h-[58px]">
+                        <input
+                          id={`brine-input-${row.key}-notes`}
+                          type="text"
+                          value={data[row.key].notes || ''}
+                          disabled={!canEdit}
+                          onChange={(e) => handleNotesChange(row.key, e.target.value)}
+                          placeholder={canEdit ? 'Reason / note...' : '—'}
+                          className={`w-full min-w-[150px] text-center text-xs font-semibold px-3 py-2 rounded-lg border-2 shadow-2xs transition-all focus:outline-none ${
+                            !canEdit
+                              ? 'border-slate-200 bg-slate-100 text-slate-600 cursor-not-allowed'
+                              : (data[row.key].notes || '').trim() !== ''
+                              ? 'border-blue-500 bg-blue-50/50 text-blue-900 focus:ring-2 focus:ring-blue-200'
+                              : styles.inputFocus
+                          }`}
+                          aria-label={`${row.label} Notes`}
+                        />
+                        {editedFields[`${row.key}_notes`] && (
+                          <span className="mt-1 inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-black tracking-wider uppercase bg-amber-500 text-white shadow-2xs">
+                            EDITED
+                          </span>
+                        )}
+                      </div>
+                    </td>
                   </tr>
                 );
               })}
@@ -702,12 +753,17 @@ const BrineAnalysisPage = ({ plantId = 'acl' }) => {
         }
         sections={confirmData ? ROWS.map((row) => ({
           title: `${row.label} (${row.tankType})`,
-          items: PARAMETERS.map((p) => ({
-            label: p.label,
-            value: confirmData.data[row.key]?.[p.key] !== '' && confirmData.data[row.key]?.[p.key] !== null && confirmData.data[row.key]?.[p.key] !== undefined
-              ? `${confirmData.data[row.key][p.key]} g/L`
-              : '—',
-          })),
+          items: [
+            ...PARAMETERS.map((p) => ({
+              label: p.label,
+              value: confirmData.data[row.key]?.[p.key] !== '' && confirmData.data[row.key]?.[p.key] !== null && confirmData.data[row.key]?.[p.key] !== undefined
+                ? `${confirmData.data[row.key][p.key]} g/L`
+                : '—',
+            })),
+            ...(String(confirmData.data[row.key]?.notes || '').trim()
+              ? [{ label: 'Notes / Reason', value: String(confirmData.data[row.key].notes).trim() }]
+              : []),
+          ],
         })) : null}
         recipientEmail={recipientEmail}
       />
