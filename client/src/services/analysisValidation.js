@@ -242,16 +242,16 @@ export const ANALYSIS_LIMITS_REGISTRY = {
     },
     'lsa-at-500#': {
       onceIn2Hrs: {
-        nacl: { target: 1.0, tolerancePlus: 1.0, toleranceMinus: 0.5, min: 0.5, max: 2.0, unit: '%', paramName: 'NaCl', label: 'NaCl', frequency: 'Once in 2 Hrs', formattedRange: '0.5 – 2.0 %', formattedTarget: '1.0 %', formattedTolerance: '+1.0 / -0.5' },
+        nacl: { max: 2.0, unit: '%', paramName: 'NaCl', label: 'NaCl', frequency: 'Once in 2 Hrs', formattedRange: 'Max: 2.0%' },
         bd: { min: 500, max: 750, unit: 'g/L', paramName: 'BD', label: 'BD', frequency: 'Once in 2 Hrs', formattedRange: '500 – 750 g/L' },
-        turbidity: { target: 80, tolerance: 5.0, min: 75, max: 85, unit: 'NTU', paramName: 'Turbidity', label: 'Turbidity', frequency: 'Once in 2 Hrs', formattedRange: '75 – 85 NTU', formattedTarget: '80 NTU', formattedTolerance: '±5.0 NTU' },
+        turbidity: { max: 85, unit: 'NTU', paramName: 'Turbidity', label: 'Turbidity', frequency: 'Once in 2 Hrs', formattedRange: 'Max: 85 NTU' },
       },
     },
     'lsa-500': {
       onceIn2Hrs: {
-        nacl: { target: 1.0, tolerancePlus: 1.0, toleranceMinus: 0.5, min: 0.5, max: 2.0, unit: '%', paramName: 'NaCl', label: 'NaCl', frequency: 'Once in 2 Hrs', formattedRange: '0.5 – 2.0 %', formattedTarget: '1.0 %', formattedTolerance: '+1.0 / -0.5' },
+        nacl: { max: 2.0, unit: '%', paramName: 'NaCl', label: 'NaCl', frequency: 'Once in 2 Hrs', formattedRange: 'Max: 2.0%' },
         bd: { min: 500, max: 750, unit: 'g/L', paramName: 'BD', label: 'BD', frequency: 'Once in 2 Hrs', formattedRange: '500 – 750 g/L' },
-        turbidity: { target: 80, tolerance: 5.0, min: 75, max: 85, unit: 'NTU', paramName: 'Turbidity', label: 'Turbidity', frequency: 'Once in 2 Hrs', formattedRange: '75 – 85 NTU', formattedTarget: '80 NTU', formattedTolerance: '±5.0 NTU' },
+        turbidity: { max: 85, unit: 'NTU', paramName: 'Turbidity', label: 'Turbidity', frequency: 'Once in 2 Hrs', formattedRange: 'Max: 85 NTU' },
       },
     },
     'lsa': {
@@ -1035,16 +1035,16 @@ export const ANALYSIS_LIMITS_REGISTRY = {
     },
     'lsa-at-500#': {
       onceIn2Hrs: {
-        nacl: { target: 1.0, tolerancePlus: 1.0, toleranceMinus: 0.5, min: 0.5, max: 2.0, unit: '%', paramName: 'NaCl', label: 'NaCl', frequency: 'Once in 2 Hrs', formattedRange: '0.5 – 2.0 %', formattedTarget: '1.0 %', formattedTolerance: '+1.0 / -0.5' },
+        nacl: { max: 2.0, unit: '%', paramName: 'NaCl', label: 'NaCl', frequency: 'Once in 2 Hrs', formattedRange: 'Max: 2.0%' },
         bd: { min: 500, max: 750, unit: 'g/L', paramName: 'BD', label: 'BD', frequency: 'Once in 2 Hrs', formattedRange: '500 – 750 g/L' },
-        turbidity: { target: 80, tolerance: 5.0, min: 75, max: 85, unit: 'NTU', paramName: 'Turbidity', label: 'Turbidity', frequency: 'Once in 2 Hrs', formattedRange: '75 – 85 NTU', formattedTarget: '80 NTU', formattedTolerance: '±5.0 NTU' },
+        turbidity: { max: 85, unit: 'NTU', paramName: 'Turbidity', label: 'Turbidity', frequency: 'Once in 2 Hrs', formattedRange: 'Max: 85 NTU' },
       },
     },
     'lsa-500': {
       onceIn2Hrs: {
-        nacl: { target: 1.0, tolerancePlus: 1.0, toleranceMinus: 0.5, min: 0.5, max: 2.0, unit: '%', paramName: 'NaCl', label: 'NaCl', frequency: 'Once in 2 Hrs', formattedRange: '0.5 – 2.0 %', formattedTarget: '1.0 %', formattedTolerance: '+1.0 / -0.5' },
+        nacl: { max: 2.0, unit: '%', paramName: 'NaCl', label: 'NaCl', frequency: 'Once in 2 Hrs', formattedRange: 'Max: 2.0%' },
         bd: { min: 500, max: 750, unit: 'g/L', paramName: 'BD', label: 'BD', frequency: 'Once in 2 Hrs', formattedRange: '500 – 750 g/L' },
-        turbidity: { target: 80, tolerance: 5.0, min: 75, max: 85, unit: 'NTU', paramName: 'Turbidity', label: 'Turbidity', frequency: 'Once in 2 Hrs', formattedRange: '75 – 85 NTU', formattedTarget: '80 NTU', formattedTolerance: '±5.0 NTU' },
+        turbidity: { max: 85, unit: 'NTU', paramName: 'Turbidity', label: 'Turbidity', frequency: 'Once in 2 Hrs', formattedRange: 'Max: 85 NTU' },
       },
     },
     'lsa': {
@@ -1153,36 +1153,36 @@ export const ANALYSIS_LIMITS_REGISTRY = {
     },
     'lsa-bagging': {
       // Applied to SA Plant - LSA Bagging Analysis
-      // Frequency 1: Once in a Shift (all 8 parameters)
+      // Na2CO3 & NaCl keep MIN & MAX; all remaining parameters are MAX ONLY
       onceInAShift: {
         na2co3: { target: 98.5, tolerancePlus: 1.0, toleranceMinus: 0.0, min: 98.5, max: 99.5, unit: '%', paramName: 'Na2Co3', label: 'Na₂CO₃', frequency: 'Once in a Shift', formattedRange: '98.5% – 99.5%', formattedTarget: '98.5%', formattedTolerance: '+1.0 / -0.0' },
         nacl: { target: 1.0, tolerancePlus: 0.0, toleranceMinus: 0.5, min: 0.5, max: 1.0, unit: '%', paramName: 'Nacl', label: 'NaCl', frequency: 'Once in a Shift', formattedRange: '0.5% – 1.0%', formattedTarget: '1.0%', formattedTolerance: '+0.0 / -0.5' },
-        fe: { target: 0.007, tolerance: 0.001, min: 0.006, max: 0.008, unit: '%', paramName: 'Fe2O3', label: 'Fe₂O₃', frequency: 'Once in a Shift', formattedRange: '0.006% – 0.008%', formattedTarget: '0.007%', formattedTolerance: '±0.001%' },
-        fe2o3: { target: 0.007, tolerance: 0.001, min: 0.006, max: 0.008, unit: '%', paramName: 'Fe2O3', label: 'Fe₂O₃', frequency: 'Once in a Shift', formattedRange: '0.006% – 0.008%', formattedTarget: '0.007%', formattedTolerance: '±0.001%' },
-        na2so4: { target: 0.08, tolerance: 0.001, min: 0.079, max: 0.081, unit: '%', paramName: 'Na2so4', label: 'Na₂SO₄', frequency: 'Once in a Shift', formattedRange: '0.079% – 0.081%', formattedTarget: '0.08%', formattedTolerance: '±0.001%' },
-        vm: { target: 2.0, tolerancePlus: 0.1, toleranceMinus: 1.5, min: 0.5, max: 2.1, unit: '%', paramName: 'VM', label: 'VM', frequency: 'Once in a Shift', formattedRange: '0.5% – 2.1%', formattedTarget: '2.0%', formattedTolerance: '+0.1 / -1.5' },
-        ir: { target: 0.15, tolerance: 0.01, min: 0.14, max: 0.16, unit: '%', paramName: 'IR', label: 'IR', frequency: 'Once in a Shift', formattedRange: '0.14% – 0.16%', formattedTarget: '0.15%', formattedTolerance: '±0.01%' },
-        bd: { min: 500, max: 750, unit: 'g/L', paramName: 'BD', label: 'BD', frequency: 'Once in a Shift', formattedRange: '500 – 750 g/L' },
-        turbidity: { target: 80, tolerance: 5.0, min: 75, max: 85, unit: 'NTU', paramName: 'TURBIDITY', label: 'Turbidity', frequency: 'Once in a Shift', formattedRange: '75 – 85 NTU', formattedTarget: '80 NTU', formattedTolerance: '±5.0 NTU' },
+        fe: { max: 0.008, unit: '%', paramName: 'Fe2O3', label: 'Fe₂O₃', frequency: 'Once in a Shift', formattedRange: 'Max: 0.008%' },
+        fe2o3: { max: 0.008, unit: '%', paramName: 'Fe2O3', label: 'Fe₂O₃', frequency: 'Once in a Shift', formattedRange: 'Max: 0.008%' },
+        na2so4: { max: 0.081, unit: '%', paramName: 'Na2so4', label: 'Na₂SO₄', frequency: 'Once in a Shift', formattedRange: 'Max: 0.081%' },
+        vm: { max: 2.1, unit: '%', paramName: 'VM', label: 'VM', frequency: 'Once in a Shift', formattedRange: 'Max: 2.1%' },
+        ir: { max: 0.16, unit: '%', paramName: 'IR', label: 'IR', frequency: 'Once in a Shift', formattedRange: 'Max: 0.16%' },
+        bd: { max: 750, unit: 'g/L', paramName: 'BD', label: 'BD', frequency: 'Once in a Shift', formattedRange: 'Max: 750 g/L' },
+        turbidity: { max: 85, unit: 'NTU', paramName: 'TURBIDITY', label: 'Turbidity', frequency: 'Once in a Shift', formattedRange: 'Max: 85 NTU' },
       },
       shift: {
         na2co3: { target: 98.5, tolerancePlus: 1.0, toleranceMinus: 0.0, min: 98.5, max: 99.5, unit: '%', paramName: 'Na2Co3', label: 'Na₂CO₃', frequency: 'Once in a Shift', formattedRange: '98.5% – 99.5%', formattedTarget: '98.5%', formattedTolerance: '+1.0 / -0.0' },
         nacl: { target: 1.0, tolerancePlus: 0.0, toleranceMinus: 0.5, min: 0.5, max: 1.0, unit: '%', paramName: 'Nacl', label: 'NaCl', frequency: 'Once in a Shift', formattedRange: '0.5% – 1.0%', formattedTarget: '1.0%', formattedTolerance: '+0.0 / -0.5' },
-        fe: { target: 0.007, tolerance: 0.001, min: 0.006, max: 0.008, unit: '%', paramName: 'Fe2O3', label: 'Fe₂O₃', frequency: 'Once in a Shift', formattedRange: '0.006% – 0.008%', formattedTarget: '0.007%', formattedTolerance: '±0.001%' },
-        fe2o3: { target: 0.007, tolerance: 0.001, min: 0.006, max: 0.008, unit: '%', paramName: 'Fe2O3', label: 'Fe₂O₃', frequency: 'Once in a Shift', formattedRange: '0.006% – 0.008%', formattedTarget: '0.007%', formattedTolerance: '±0.001%' },
-        na2so4: { target: 0.08, tolerance: 0.001, min: 0.079, max: 0.081, unit: '%', paramName: 'Na2so4', label: 'Na₂SO₄', frequency: 'Once in a Shift', formattedRange: '0.079% – 0.081%', formattedTarget: '0.08%', formattedTolerance: '±0.001%' },
-        vm: { target: 2.0, tolerancePlus: 0.1, toleranceMinus: 1.5, min: 0.5, max: 2.1, unit: '%', paramName: 'VM', label: 'VM', frequency: 'Once in a Shift', formattedRange: '0.5% – 2.1%', formattedTarget: '2.0%', formattedTolerance: '+0.1 / -1.5' },
-        ir: { target: 0.15, tolerance: 0.01, min: 0.14, max: 0.16, unit: '%', paramName: 'IR', label: 'IR', frequency: 'Once in a Shift', formattedRange: '0.14% – 0.16%', formattedTarget: '0.15%', formattedTolerance: '±0.01%' },
-        bd: { min: 500, max: 750, unit: 'g/L', paramName: 'BD', label: 'BD', frequency: 'Once in a Shift', formattedRange: '500 – 750 g/L' },
-        turbidity: { target: 80, tolerance: 5.0, min: 75, max: 85, unit: 'NTU', paramName: 'TURBIDITY', label: 'Turbidity', frequency: 'Once in a Shift', formattedRange: '75 – 85 NTU', formattedTarget: '80 NTU', formattedTolerance: '±5.0 NTU' },
+        fe: { max: 0.008, unit: '%', paramName: 'Fe2O3', label: 'Fe₂O₃', frequency: 'Once in a Shift', formattedRange: 'Max: 0.008%' },
+        fe2o3: { max: 0.008, unit: '%', paramName: 'Fe2O3', label: 'Fe₂O₃', frequency: 'Once in a Shift', formattedRange: 'Max: 0.008%' },
+        na2so4: { max: 0.081, unit: '%', paramName: 'Na2so4', label: 'Na₂SO₄', frequency: 'Once in a Shift', formattedRange: 'Max: 0.081%' },
+        vm: { max: 2.1, unit: '%', paramName: 'VM', label: 'VM', frequency: 'Once in a Shift', formattedRange: 'Max: 2.1%' },
+        ir: { max: 0.16, unit: '%', paramName: 'IR', label: 'IR', frequency: 'Once in a Shift', formattedRange: 'Max: 0.16%' },
+        bd: { max: 750, unit: 'g/L', paramName: 'BD', label: 'BD', frequency: 'Once in a Shift', formattedRange: 'Max: 750 g/L' },
+        turbidity: { max: 85, unit: 'NTU', paramName: 'TURBIDITY', label: 'Turbidity', frequency: 'Once in a Shift', formattedRange: 'Max: 85 NTU' },
       },
-      // Frequency 2: Once in 1 Hour (ONLY Nacl and BD)
+      // Frequency 2: Once in 1 Hour (ONLY Nacl and BD — MAX ONLY)
       onceIn1Hour: {
-        nacl: { target: 1.0, tolerancePlus: 0.0, toleranceMinus: 0.5, min: 0.5, max: 1.0, unit: '%', paramName: 'Nacl', label: 'NaCl', frequency: '1 Hour Once', formattedRange: '0.5% – 1.0%', formattedTarget: '1.0%', formattedTolerance: '+0.0 / -0.5' },
+        nacl: { max: 1.0, unit: '%', paramName: 'Nacl', label: 'NaCl', frequency: '1 Hour Once', formattedRange: 'Max: 1.0%' },
         bd: { min: 500, max: 750, unit: 'g/L', paramName: 'BD', label: 'BD', frequency: '1 Hour Once', formattedRange: '500 – 750 g/L' },
       },
       hourly: {
-        nacl: { target: 1.0, tolerancePlus: 0.0, toleranceMinus: 0.5, min: 0.5, max: 1.0, unit: '%', paramName: 'Nacl', label: 'NaCl', frequency: '1 Hour Once', formattedRange: '0.5% – 1.0%', formattedTarget: '1.0%', formattedTolerance: '+0.0 / -0.5' },
+        nacl: { max: 1.0, unit: '%', paramName: 'Nacl', label: 'NaCl', frequency: '1 Hour Once', formattedRange: 'Max: 1.0%' },
         bd: { min: 500, max: 750, unit: 'g/L', paramName: 'BD', label: 'BD', frequency: '1 Hour Once', formattedRange: '500 – 750 g/L' },
       },
     },
@@ -1381,18 +1381,18 @@ export const LSA_LIMITS = SA_LSA_LIMITS;
 export const SA_LSA_BAGGING_SHIFT_LIMITS = {
   na2co3: { target: 98.5, tolerancePlus: 1.0, toleranceMinus: 0.0, min: 98.5, max: 99.5, unit: '%', paramName: 'Na2Co3', label: 'Na₂CO₃', frequency: 'Once in a Shift', formattedRange: '98.5% – 99.5%', formattedTarget: '98.5%', formattedTolerance: '+1.0 / -0.0' },
   nacl: { target: 1.0, tolerancePlus: 0.0, toleranceMinus: 0.5, min: 0.5, max: 1.0, unit: '%', paramName: 'Nacl', label: 'NaCl', frequency: 'Once in a Shift', formattedRange: '0.5% – 1.0%', formattedTarget: '1.0%', formattedTolerance: '+0.0 / -0.5' },
-  fe: { target: 0.007, tolerance: 0.001, min: 0.006, max: 0.008, unit: '%', paramName: 'Fe2O3', label: 'Fe₂O₃', frequency: 'Once in a Shift', formattedRange: '0.006% – 0.008%', formattedTarget: '0.007%', formattedTolerance: '±0.001%' },
-  fe2o3: { target: 0.007, tolerance: 0.001, min: 0.006, max: 0.008, unit: '%', paramName: 'Fe2O3', label: 'Fe₂O₃', frequency: 'Once in a Shift', formattedRange: '0.006% – 0.008%', formattedTarget: '0.007%', formattedTolerance: '±0.001%' },
-  na2so4: { target: 0.08, tolerance: 0.001, min: 0.079, max: 0.081, unit: '%', paramName: 'Na2so4', label: 'Na₂SO₄', frequency: 'Once in a Shift', formattedRange: '0.079% – 0.081%', formattedTarget: '0.08%', formattedTolerance: '±0.001%' },
-  vm: { target: 2.0, tolerancePlus: 0.1, toleranceMinus: 1.5, min: 0.5, max: 2.1, unit: '%', paramName: 'VM', label: 'VM', frequency: 'Once in a Shift', formattedRange: '0.5% – 2.1%', formattedTarget: '2.0%', formattedTolerance: '+0.1 / -1.5' },
-  ir: { target: 0.15, tolerance: 0.01, min: 0.14, max: 0.16, unit: '%', paramName: 'IR', label: 'IR', frequency: 'Once in a Shift', formattedRange: '0.14% – 0.16%', formattedTarget: '0.15%', formattedTolerance: '±0.01%' },
-  bd: { min: 500, max: 750, unit: 'g/L', paramName: 'BD', label: 'BD', frequency: 'Once in a Shift', formattedRange: '500 – 750 g/L' },
-  turbidity: { target: 80, tolerance: 5.0, min: 75, max: 85, unit: 'NTU', paramName: 'TURBIDITY', label: 'Turbidity', frequency: 'Once in a Shift', formattedRange: '75 – 85 NTU', formattedTarget: '80 NTU', formattedTolerance: '±5.0 NTU' },
+  fe: { max: 0.008, unit: '%', paramName: 'Fe2O3', label: 'Fe₂O₃', frequency: 'Once in a Shift', formattedRange: 'Max: 0.008%' },
+  fe2o3: { max: 0.008, unit: '%', paramName: 'Fe2O3', label: 'Fe₂O₃', frequency: 'Once in a Shift', formattedRange: 'Max: 0.008%' },
+  na2so4: { max: 0.081, unit: '%', paramName: 'Na2so4', label: 'Na₂SO₄', frequency: 'Once in a Shift', formattedRange: 'Max: 0.081%' },
+  vm: { max: 2.1, unit: '%', paramName: 'VM', label: 'VM', frequency: 'Once in a Shift', formattedRange: 'Max: 2.1%' },
+  ir: { max: 0.16, unit: '%', paramName: 'IR', label: 'IR', frequency: 'Once in a Shift', formattedRange: 'Max: 0.16%' },
+  bd: { max: 750, unit: 'g/L', paramName: 'BD', label: 'BD', frequency: 'Once in a Shift', formattedRange: 'Max: 750 g/L' },
+  turbidity: { max: 85, unit: 'NTU', paramName: 'TURBIDITY', label: 'Turbidity', frequency: 'Once in a Shift', formattedRange: 'Max: 85 NTU' },
 };
 export const LSA_BAGGING_SHIFT_LIMITS = SA_LSA_BAGGING_SHIFT_LIMITS;
 
 export const SA_LSA_BAGGING_HOURLY_LIMITS = {
-  nacl: { target: 1.0, tolerancePlus: 0.0, toleranceMinus: 0.5, min: 0.5, max: 1.0, unit: '%', paramName: 'Nacl', label: 'NaCl', frequency: '1 Hour Once', formattedRange: '0.5% – 1.0%', formattedTarget: '1.0%', formattedTolerance: '+0.0 / -0.5' },
+  nacl: { max: 1.0, unit: '%', paramName: 'Nacl', label: 'NaCl', frequency: '1 Hour Once', formattedRange: 'Max: 1.0%' },
   bd: { min: 500, max: 750, unit: 'g/L', paramName: 'BD', label: 'BD', frequency: '1 Hour Once', formattedRange: '500 – 750 g/L' },
 };
 export const LSA_BAGGING_HOURLY_LIMITS = SA_LSA_BAGGING_HOURLY_LIMITS;
@@ -2278,13 +2278,13 @@ export const getCellLimit = (plantKey = 'acl', analysisType = 'pure-salt', rowKe
   ) : null;
   if (!paramConfig) return null;
 
-  const min = paramConfig.min !== undefined ? paramConfig.min : calculateRange(paramConfig.target, paramConfig.tolerance).min;
-  const max = paramConfig.max !== undefined ? paramConfig.max : calculateRange(paramConfig.target, paramConfig.tolerance).max;
+  const min = paramConfig.min !== undefined ? paramConfig.min : (paramConfig.target !== undefined ? calculateRange(paramConfig.target, paramConfig.tolerance).min : undefined);
+  const max = paramConfig.max !== undefined ? paramConfig.max : (paramConfig.target !== undefined ? calculateRange(paramConfig.target, paramConfig.tolerance).max : undefined);
   const isKgPerM3 = isTK203 || isTK204 || isTK205 || isTK207 || isTK209 || isCR202 || isCR203 || isPclTcl || isSATK401 || isSATK405 || isSATK414 || isSAP413 || isSATK419 || isSAP417 || isSAT401;
   const unit = paramConfig.unit !== undefined ? paramConfig.unit : (isKgPerM3 ? 'Kgm/m³' : isBrine ? 'g/L' : '%');
 
-  const formattedMin = Number.isInteger(min) ? String(min) : min.toFixed(2);
-  const formattedMax = Number.isInteger(max) ? String(max) : max.toFixed(2);
+  const formattedMin = min !== undefined ? (Number.isInteger(min) ? String(min) : min.toFixed(2)) : '';
+  const formattedMax = max !== undefined ? (Number.isInteger(max) ? String(max) : max.toFixed(2)) : '';
   const formattedTarget = paramConfig.target !== undefined
     ? (Number.isInteger(paramConfig.target) ? String(paramConfig.target) : paramConfig.target.toFixed(2))
     : undefined;

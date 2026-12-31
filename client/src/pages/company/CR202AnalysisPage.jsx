@@ -107,23 +107,20 @@ const STREAMS = [
   { key: 'h', label: 'H', colClass: 'min-w-[80px] border-r border-slate-800/50' },
 ];
 
-// 4-Hourly Time Slots mapped to 3 shifts
+// Once in a Shift (1 entry per shift)
 const TIME_SLOTS = [
   { key: 't07', time: '07:00', shift: 'I Shift',   shiftGroup: 'shift1' },
-  { key: 't11', time: '11:00', shift: 'I Shift',   shiftGroup: 'shift1' },
   { key: 't15', time: '15:00', shift: 'II Shift',  shiftGroup: 'shift2' },
-  { key: 't19', time: '19:00', shift: 'II Shift',  shiftGroup: 'shift2' },
   { key: 't23', time: '23:00', shift: 'III Shift', shiftGroup: 'shift3' },
-  { key: 't03', time: '03:00', shift: 'III Shift', shiftGroup: 'shift3' },
 ];
 
 const SHIFT_MAPPING = [
-  { key: 'shift1', name: 'I SHIFT (06:00 – 14:00)', slotKeys: ['t07', 't11'] },
-  { key: 'shift2', name: 'II SHIFT (14:00 – 22:00)', slotKeys: ['t15', 't19'] },
-  { key: 'shift3', name: 'III SHIFT (22:00 – 06:00)', slotKeys: ['t23', 't03'] },
+  { key: 'shift1', name: 'I SHIFT (06:00 – 14:00)', slotKeys: ['t07'] },
+  { key: 'shift2', name: 'II SHIFT (14:00 – 22:00)', slotKeys: ['t15'] },
+  { key: 'shift3', name: 'III SHIFT (22:00 – 06:00)', slotKeys: ['t23'] },
 ];
 
-const UNITS_ORDER = ['t07', 't11', 't15', 't19', 't23', 't03'];
+const UNITS_ORDER = ['t07', 't15', 't23'];
 
 const isValueDifferent = (oldVal, newVal) => {
   if (oldVal === undefined || oldVal === null || oldVal === '' || oldVal === '—' || oldVal === '-') oldVal = null;

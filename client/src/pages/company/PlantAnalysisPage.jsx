@@ -67,20 +67,20 @@ import LeanWeeklyAnalysisPage from './LeanWeeklyAnalysisPage';
 
 // 14 ACL Plant analysis options
 const ACL_ANALYSIS_OPTIONS = [
+  'TK 203',
+  'TK 204',
+  'TK 205',
+  'TK 209',
+  'PCL/TCL',
+  'Cr 202',
+  'Cr 203',
+  'ACL Product',
+  'ACL 300#',
   'Pure salt analysis',
   'Brine analysis',
   'Pure salt sieve analysis',
-  'TK 203',
-  'TK 204',
-  'TK 209',
-  'TK 205',
   'TK 207',
-  'Cr 202',
-  'Cr 203',
-  'PCL/TCL',
   'Cacl2',
-  'ACL Product',
-  'ACL 300#',
 ];
 
 // 15 SA Plant analysis options

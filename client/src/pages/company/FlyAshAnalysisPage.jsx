@@ -392,7 +392,7 @@ const FlyAshAnalysisPage = ({ plantId = 'offset' }) => {
             </div>
             <h1 className="text-xl font-black text-slate-900 tracking-tight flex items-center gap-2 mt-0.5">
               <Activity className="w-5 h-5 text-amber-600" />
-              BOTTOM ASH ANALYSIS
+              FLY ASH ANALYSIS
             </h1>
           </div>
         </div>

@@ -1,20 +1,20 @@
 import { Factory, Flame, Globe, Gauge } from 'lucide-react';
 
 export const ACL_ANALYSIS_OPTIONS = [
+  'TK 203',
+  'TK 204',
+  'TK 205',
+  'TK 209',
+  'PCL/TCL',
+  'Cr 202',
+  'Cr 203',
+  'ACL Product',
+  'ACL 300#',
   'Pure salt analysis',
   'Bine analysis',
   'Pure salt seive analysis',
-  'TK 203',
-  'TK 204',
-  'TK 209',
-  'TK 205',
   'TK 207',
-  'Cr 202',
-  'Cr 203',
-  'PCL/TCL',
   'Cacl2',
-  'ACL Product',
-  'ACL 300#',
 ];
 
 export const SA_ANALYSIS_OPTIONS = [

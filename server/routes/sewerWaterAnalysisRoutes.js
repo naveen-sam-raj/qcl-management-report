@@ -15,24 +15,18 @@ const CANONICAL_ANALYSIS_TYPE = 'Sewer Water Analysis';
 const ANALYSIS_TYPES = ['Sewer Water Analysis'];
 const CANONICAL_UNIT = 'Sewer Water';
 
-const SLOT_KEYS = ['t11', 't13', 't15', 't17', 't19', 't21'];
+const SLOT_KEYS = ['t11', 't19', 't03'];
 
 const SLOT_META = {
   t11: { id: 't11', time: '11:00', label: '11:00' },
-  t13: { id: 't13', time: '13:00', label: '13:00' },
-  t15: { id: 't15', time: '15:00', label: '15:00' },
-  t17: { id: 't17', time: '17:00', label: '17:00' },
   t19: { id: 't19', time: '19:00', label: '19:00' },
-  t21: { id: 't21', time: '21:00', label: '21:00' },
+  t03: { id: 't03', time: '03:00', label: '03:00' },
 };
 
 const TIME_TO_SLOT = {
   '11:00': 't11',
-  '13:00': 't13',
-  '15:00': 't15',
-  '17:00': 't17',
   '19:00': 't19',
-  '21:00': 't21',
+  '03:00': 't03',
 };
 
 const SEWER_PARAMS = [
@@ -49,11 +43,8 @@ const SEWER_PARAMS = [
 
 const DEFAULT_READINGS_TEMPLATE = [
   { id: 't11', time: '11:00', sec200: { fnh3: '', cnh3: '' }, sec400: { fnh3: '', cnh3: '', hco3: '' }, finalOutlet: { fnh3: '', cnh3: '', hco3: '', pcl: '' }, notes: '' },
-  { id: 't13', time: '13:00', sec200: { fnh3: '', cnh3: '' }, sec400: { fnh3: '', cnh3: '', hco3: '' }, finalOutlet: { fnh3: '', cnh3: '', hco3: '', pcl: '' }, notes: '' },
-  { id: 't15', time: '15:00', sec200: { fnh3: '', cnh3: '' }, sec400: { fnh3: '', cnh3: '', hco3: '' }, finalOutlet: { fnh3: '', cnh3: '', hco3: '', pcl: '' }, notes: '' },
-  { id: 't17', time: '17:00', sec200: { fnh3: '', cnh3: '' }, sec400: { fnh3: '', cnh3: '', hco3: '' }, finalOutlet: { fnh3: '', cnh3: '', hco3: '', pcl: '' }, notes: '' },
   { id: 't19', time: '19:00', sec200: { fnh3: '', cnh3: '' }, sec400: { fnh3: '', cnh3: '', hco3: '' }, finalOutlet: { fnh3: '', cnh3: '', hco3: '', pcl: '' }, notes: '' },
-  { id: 't21', time: '21:00', sec200: { fnh3: '', cnh3: '' }, sec400: { fnh3: '', cnh3: '', hco3: '' }, finalOutlet: { fnh3: '', cnh3: '', hco3: '', pcl: '' }, notes: '' },
+  { id: 't03', time: '03:00', sec200: { fnh3: '', cnh3: '' }, sec400: { fnh3: '', cnh3: '', hco3: '' }, finalOutlet: { fnh3: '', cnh3: '', hco3: '', pcl: '' }, notes: '' },
 ];
 
 function getSlotKey(row) {

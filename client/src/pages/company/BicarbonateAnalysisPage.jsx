@@ -27,8 +27,8 @@ const DEFAULT_READINGS = [
   { id: 'r5',  time: '14:30', filter: 'Filter B', naclNa2co3: '', isDefault: true },
   { id: 'r6',  time: '16:30', filter: 'Filter C', naclNa2co3: '', isDefault: true },
   { id: 'r7',  time: '18:30', filter: 'Filter C', naclNa2co3: '', isDefault: true },
-  { id: 'r8',  time: '20:30', filter: 'Filter D', naclNa2co3: '', isDefault: true },
-  { id: 'r9',  time: '22:30', filter: 'Filter D', naclNa2co3: '', isDefault: true },
+  { id: 'r8',  time: '20:30', filter: 'Centrifuge', naclNa2co3: '', isDefault: true },
+  { id: 'r9',  time: '22:30', filter: 'Centrifuge', naclNa2co3: '', isDefault: true },
   { id: 'r10', time: '00:30', filter: 'Filter A', naclNa2co3: '', isDefault: true },
   { id: 'r11', time: '02:30', filter: 'Filter B', naclNa2co3: '', isDefault: true },
   { id: 'r12', time: '04:30', filter: '',         naclNa2co3: '', isDefault: true },
@@ -39,7 +39,7 @@ const FILTER_OPTIONS = [
   { value: 'Filter A', label: 'Filter A' },
   { value: 'Filter B', label: 'Filter B' },
   { value: 'Filter C', label: 'Filter C' },
-  { value: 'Filter D', label: 'Filter D' },
+  { value: 'Centrifuge', label: 'Centrifuge' },
 ];
 
 const isValidDecimal = (val) => val === '' || /^-?\d*\.?\d*$/.test(val);

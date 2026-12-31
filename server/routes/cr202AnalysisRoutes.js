@@ -19,21 +19,18 @@ const cr202Records = [];
 // Apply authentication middleware
 router.use(protect);
 
-const UNITS_ORDER = ['t07', 't11', 't15', 't19', 't23', 't03'];
+const UNITS_ORDER = ['t07', 't15', 't23'];
 
 const SLOT_SHIFT_MAP = {
   t07: 'shift1',
-  t11: 'shift1',
   t15: 'shift2',
-  t19: 'shift2',
   t23: 'shift3',
-  t03: 'shift3',
 };
 
 const SHIFT_TIME_SLOTS = {
-  shift1: ['t07', 't11'],
-  shift2: ['t15', 't19'],
-  shift3: ['t23', 't03'],
+  shift1: ['t07'],
+  shift2: ['t15'],
+  shift3: ['t23'],
 };
 
 const SHIFT_DISPLAY_NAMES = {

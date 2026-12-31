@@ -187,6 +187,10 @@ const LSA500AnalysisPage = ({ plantId = 'sa' }) => {
       if (num >= limit.min && num <= limit.max) return 'normal';
       return 'out';
     }
+    if (limit.max !== undefined) {
+      if (num <= limit.max) return 'normal';
+      return 'out';
+    }
     return null;
   };
 
@@ -540,7 +544,7 @@ const LSA500AnalysisPage = ({ plantId = 'sa' }) => {
                             </span>
                           )}
                         </div>
-                        <span className="text-[10px] text-slate-400 font-medium tracking-wide">Limit: {getLimitText('nacl') || '0.5 – 2.0 %'}</span>
+                        <span className="text-[10px] text-slate-400 font-medium tracking-wide">Limit: {getLimitText('nacl') || 'Max: 2.0%'}</span>
                       </div>
                     </td>
 
@@ -606,7 +610,7 @@ const LSA500AnalysisPage = ({ plantId = 'sa' }) => {
                             </span>
                           )}
                         </div>
-                        <span className="text-[10px] text-slate-400 font-medium tracking-wide">Limit: {getLimitText('turbidity') || '75 – 85 NTU'}</span>
+                        <span className="text-[10px] text-slate-400 font-medium tracking-wide">Limit: {getLimitText('turbidity') || 'Max: 85 NTU'}</span>
                       </div>
                     </td>
 

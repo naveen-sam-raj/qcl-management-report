@@ -138,6 +138,12 @@ const ExtraSamplesPanel = () => {
 
   if (!match || !plantId || !analysisType) return null;
 
+  // Hide global panel on pages that already have their own built-in "+ Add Custom Slot" bar
+  const lowerAnalysis = analysisType.toLowerCase();
+  if (lowerAnalysis === 'lsa bagging' || lowerAnalysis === 'lsa-bagging') {
+    return null;
+  }
+
   // All columns to show in the custom slots table
   const allParamNames = (() => {
     const names = [...detectedParams];
