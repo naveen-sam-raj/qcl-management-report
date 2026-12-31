@@ -65,11 +65,31 @@ export const SA_TK419_LIMITS = {
     placeholder: '4.06',
     hasLimit: true,
   },
+  tcl: {
+    key: 'tcl',
+    paramName: 'TCL',
+    label: 'TCl',
+    formula: 'Total Chlorine (T.Cl)',
+    unit: 'Kgm/m³',
+    placeholder: '0.00',
+    hasLimit: false,
+  },
+  pcl: {
+    key: 'pcl',
+    paramName: 'PCL',
+    label: 'PCl',
+    formula: 'Polymer Chloride (P.Cl)',
+    unit: 'Kgm/m³',
+    placeholder: '0.00',
+    hasLimit: false,
+  },
 };
 
 const PARAMETERS = [
   { key: 'fnh3', label: 'FNH₃', formula: 'Free Ammonia (FNH₃)', placeholder: '2.08', hasLimit: true },
   { key: 'cnh3', label: 'CNH₃', formula: 'Combined Ammonia (CNH₃)', placeholder: '4.06', hasLimit: true },
+  { key: 'tcl',  label: 'TCl',  formula: 'Total Chlorine (T.Cl)', placeholder: '0.00', hasLimit: false },
+  { key: 'pcl',  label: 'PCl',  formula: 'Polymer Chloride (P.Cl)', placeholder: '0.00', hasLimit: false },
   { key: 'notes', label: 'NOTES', formula: 'Reason / Note', placeholder: 'Reason / note...', hasLimit: false, isText: true },
 ];
 
@@ -698,7 +718,7 @@ const TK419SCTankAnalysisPage = ({ plantId = 'sa' }) => {
                       <div className="text-[10px] text-slate-300 font-medium normal-case tracking-normal">
                         {param.isText ? 'Reason / Note' : 'Kgm/m³'}
                       </div>
-                      {limit && (
+                      {limit && limit.hasLimit && limit.formattedTarget && (
                         <div className="mt-1 inline-block text-[10px] bg-slate-800 text-indigo-200 px-2 py-0.5 rounded border border-slate-700 font-semibold">
                           Target: {limit.formattedTarget} ({limit.formattedTolerance})
                         </div>

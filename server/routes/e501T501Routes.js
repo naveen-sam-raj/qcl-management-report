@@ -10,8 +10,8 @@ const {
 const { getOperatingDateIST } = require('../utils/operatingDate');
 const { getPlantAssignedUser } = require('../services/plantNotificationService');
 
-const PARAM_KEYS = ['e501_fnh3', 'e501_na2co3', 't501_fnh3', 't501_na2co3', 'notes'];
-const NUMERIC_PARAM_KEYS = ['e501_fnh3', 'e501_na2co3', 't501_fnh3', 't501_na2co3'];
+const PARAM_KEYS = ['e501_fnh3', 'e501_na2co3', 't501_fnh3', 't501_na2co3', 'chloride', 'notes'];
+const NUMERIC_PARAM_KEYS = ['e501_fnh3', 'e501_na2co3', 't501_fnh3', 't501_na2co3', 'chloride'];
 const SHIFT_ITEMS = ['shift1', 'shift2', 'shift3'];
 const SHIFT_MAP = {
   shift1: { id: '1', shift: 'I' },

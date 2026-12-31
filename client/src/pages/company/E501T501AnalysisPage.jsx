@@ -36,6 +36,7 @@ const DEFAULT_READINGS = [
     e501_na2co3: '',
     t501_fnh3: '',
     t501_na2co3: '',
+    chloride: '',
   },
   {
     id: '2',
@@ -44,6 +45,7 @@ const DEFAULT_READINGS = [
     e501_na2co3: '',
     t501_fnh3: '',
     t501_na2co3: '',
+    chloride: '',
   },
   {
     id: '3',
@@ -52,6 +54,7 @@ const DEFAULT_READINGS = [
     e501_na2co3: '',
     t501_fnh3: '',
     t501_na2co3: '',
+    chloride: '',
   },
 ];
 
@@ -60,6 +63,7 @@ const NUMERIC_FIELDS = [
   'e501_na2co3',
   't501_fnh3',
   't501_na2co3',
+  'chloride',
 ];
 
 const getTodayAsiaKolkata = () => {
@@ -613,6 +617,13 @@ const E501T501AnalysisPage = ({ plantId = 'sa', optionName = 'E 501 / T 501' }) 
                 )}
                 <th
                   rowSpan={2}
+                  className="py-3 px-3 text-center border-r border-b border-slate-800 w-36"
+                >
+                  <div className="text-emerald-300 font-extrabold">CHLORIDE</div>
+                  <div className="text-[9px] text-slate-300 font-normal normal-case">(ppm)</div>
+                </th>
+                <th
+                  rowSpan={2}
                   className="py-3 px-3 text-center border-b border-slate-800 min-w-[160px]"
                 >
                   <span className="text-indigo-300">NOTES</span>
@@ -1116,6 +1127,42 @@ const E501T501AnalysisPage = ({ plantId = 'sa', optionName = 'E 501 / T 501' }) 
                         })()}
                       </>
                     )}
+
+                    {/* CHLORIDE (ppm) */}
+                    <td className="py-2.5 px-3 border-r border-slate-100 align-top">
+                      <div className="flex flex-col items-center justify-start min-h-[58px]">
+                        <div className="relative w-full max-w-[110px]">
+                          <input
+                            id={`input-${reading.id}-chloride`}
+                            type="text"
+                            inputMode="decimal"
+                            disabled={isViewOnly || shiftDisabled}
+                            value={reading.chloride ?? ''}
+                            onChange={(e) => handleCellChange(reading.id, 'chloride', e.target.value)}
+                            placeholder="0.00"
+                            aria-label={`${reading.shift} Chloride (ppm)`}
+                            className={`w-full max-w-[110px] mx-auto text-center font-mono text-xs font-bold py-1.5 px-2 rounded-lg border-2 shadow-2xs transition-all focus:outline-none ${
+                              errors[`${reading.id}_chloride`]
+                                ? 'border-red-500 bg-red-50 text-red-950 ring-2 ring-red-300/60'
+                                : 'border-slate-300 bg-white hover:border-slate-400 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 text-slate-800 disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed'
+                            }`}
+                          />
+                          {rowEdits.chloride && (
+                            <span
+                              className="absolute -top-2 -left-1 bg-amber-500 text-white text-[8.5px] font-black px-1 rounded shadow-2xs pointer-events-none"
+                              title="Field previously edited"
+                            >
+                              EDITED
+                            </span>
+                          )}
+                        </div>
+                        {errors[`${reading.id}_chloride`] && (
+                          <div className="text-[9px] text-red-600 font-extrabold leading-tight mt-1">
+                            Invalid
+                          </div>
+                        )}
+                      </div>
+                    </td>
 
                     {/* NOTES */}
                     <td className="py-2.5 px-3 align-top text-center">

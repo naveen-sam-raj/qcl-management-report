@@ -69,8 +69,8 @@ const PARAMETERS = [
   },
   {
     key: 'tss',
-    label: 'TSS',
-    formula: 'Total Suspended Solids (PPM)',
+    label: 'SS',
+    formula: 'Suspended Solids (PPM)',
     unit: 'PPM',
     range: '0–20 PPM',
     placeholder: '10',
@@ -526,7 +526,7 @@ const SOXDrainLiqAnalysisPage = ({ plantId = 'co2' }) => {
             <span className="inline-block w-2 h-2 rounded-full bg-blue-500"></span>
             <span>Frequency: Once in a Week</span>
             <span>•</span>
-            <span>Cl, SO4, Fe, TSS: PPM</span>
+            <span>Cl, SO4, Fe, SS: PPM</span>
           </div>
         </div>
 
@@ -716,7 +716,7 @@ const SOXDrainLiqAnalysisPage = ({ plantId = 'co2' }) => {
           <div className="flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
             <span>
-              Values for <strong>SOX DRAIN LIQ</strong> (Cl, SO4, Fe, TSS in PPM). one correction allowed after first save.
+              Values for <strong>SOX DRAIN LIQ</strong> (Cl, SO4, Fe, SS in PPM). one correction allowed after first save.
             </span>
           </div>
           <div className="font-mono text-[11px] text-slate-400">

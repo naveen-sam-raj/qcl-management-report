@@ -72,15 +72,6 @@ const PARAMETERS = [
     colClass: 'min-w-[130px]',
   },
   {
-    key: 'tss',
-    label: 'TSS',
-    formula: 'Total Suspended Solids (PPM)',
-    unit: 'PPM',
-    range: '20–40 PPM',
-    placeholder: '30',
-    colClass: 'min-w-[130px]',
-  },
-  {
     key: 'na',
     label: 'Na',
     formula: 'Sodium (PPM)',
@@ -115,6 +106,38 @@ const PARAMETERS = [
     range: '590–610 PPM',
     placeholder: '600',
     colClass: 'min-w-[130px]',
+  },
+  {
+    key: 'density',
+    label: 'DENSITY',
+    formula: 'Density',
+    unit: '',
+    placeholder: '0.00',
+    colClass: 'min-w-[125px]',
+  },
+  {
+    key: 'ss',
+    label: 'SS',
+    formula: 'SS (PPM)',
+    unit: 'PPM',
+    placeholder: '0.00',
+    colClass: 'min-w-[125px]',
+  },
+  {
+    key: 'chloride',
+    label: 'CHLORIDE',
+    formula: 'Chloride (PPM)',
+    unit: 'PPM',
+    placeholder: '0.00',
+    colClass: 'min-w-[125px]',
+  },
+  {
+    key: 'hss',
+    label: 'HSS',
+    formula: 'HSS (%)',
+    unit: '%',
+    placeholder: '0.00',
+    colClass: 'min-w-[125px]',
   },
   {
     key: 'notes',
@@ -566,7 +589,7 @@ const LeanWeeklyAnalysisPage = ({ plantId = 'co2' }) => {
             <span className="inline-block w-2 h-2 rounded-full bg-blue-500"></span>
             <span>Frequency: Once in a Week</span>
             <span>•</span>
-            <span>Cl, SO4, Fe, TSS, Na, K, NO2, NO3: PPM</span>
+            <span>Cl, SO4, Fe, Na, K, NO2, NO3, SS, Chloride: PPM • HSS: %</span>
           </div>
         </div>
 
@@ -756,7 +779,7 @@ const LeanWeeklyAnalysisPage = ({ plantId = 'co2' }) => {
           <div className="flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
             <span>
-              Values for <strong>LEAN (Weekly)</strong> (Cl, SO4, Fe, TSS, Na, K, NO2, NO3 in PPM).
+              Values for <strong>LEAN (Weekly)</strong> (Cl, SO4, Fe, Na, K, NO2, NO3, SS, Chloride in PPM; HSS in %).
               one correction allowed after first save.
             </span>
           </div>

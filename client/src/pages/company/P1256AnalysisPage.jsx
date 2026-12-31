@@ -546,13 +546,13 @@ const P1256AnalysisPage = ({ plantId = 'co2' }) => {
                 <span>CO2 Plant</span>
                 <ChevronRight className="w-3 h-3" />
                 <Database className="w-3.5 h-3.5 text-blue-500" />
-                <span className="text-blue-600 font-semibold">P1256</span>
+                <span className="text-blue-600 font-semibold">P1260</span>
                 <span className="ml-1.5 text-[10px] bg-blue-100 text-blue-700 font-bold px-2 py-0.5 rounded-full border border-blue-200">
                   Once in a shift
                 </span>
               </div>
               <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight leading-tight mt-0.5">
-                P1256
+                P1260
               </h1>
             </div>
           </div>
@@ -582,7 +582,7 @@ const P1256AnalysisPage = ({ plantId = 'co2' }) => {
         saveSuccess={saveSuccess}
         savePhase={savePhase}
         date={date}
-        analysisName="P1256 Analysis"
+        analysisName="P1260 Analysis"
         recipientEmail={recipientEmail}
         emailStatusDetail={emailStatusDetail}
         onRetryEmail={handleRetryEmail}
@@ -599,7 +599,7 @@ const P1256AnalysisPage = ({ plantId = 'co2' }) => {
           <div className="flex items-center gap-2">
             <FlaskConical className="w-4 h-4 text-blue-600" />
             <h2 className="text-xs font-extrabold text-slate-800 tracking-tight uppercase">
-              P1256 Shift Measurements
+              P1260 Shift Measurements
             </h2>
           </div>
 
@@ -824,7 +824,7 @@ const P1256AnalysisPage = ({ plantId = 'co2' }) => {
         onClose={() => setShowConfirmModal(false)}
         onConfirm={handleConfirmSave}
         saving={saving}
-        analysisName="P1256 Analysis"
+        analysisName="P1260 Analysis"
         date={date}
         shiftOrTime={confirmData?.shift?.label || 'Shift'}
         summaryItems={confirmData?.summaryItems || []}

@@ -20,31 +20,26 @@ const BICARB_SLOTS = [
 ];
 
 const DEFAULT_READINGS = [
-  { id: 'r1',  time: '06:30', filter: 'F-1', naclNa2co3: '', isDefault: true },
-  { id: 'r2',  time: '08:30', filter: 'F-1', naclNa2co3: '', isDefault: true },
-  { id: 'r3',  time: '10:30', filter: '',    naclNa2co3: '', isDefault: true },
-  { id: 'r4',  time: '12:30', filter: 'F-2', naclNa2co3: '', isDefault: true },
-  { id: 'r5',  time: '14:30', filter: 'F-2', naclNa2co3: '', isDefault: true },
-  { id: 'r6',  time: '16:30', filter: 'F-3', naclNa2co3: '', isDefault: true },
-  { id: 'r7',  time: '18:30', filter: 'F-3', naclNa2co3: '', isDefault: true },
-  { id: 'r8',  time: '20:30', filter: 'F-4', naclNa2co3: '', isDefault: true },
-  { id: 'r9',  time: '22:30', filter: 'F-4', naclNa2co3: '', isDefault: true },
-  { id: 'r10', time: '00:30', filter: 'F-5', naclNa2co3: '', isDefault: true },
-  { id: 'r11', time: '02:30', filter: 'F-5', naclNa2co3: '', isDefault: true },
-  { id: 'r12', time: '04:30', filter: '',    naclNa2co3: '', isDefault: true },
+  { id: 'r1',  time: '06:30', filter: 'Filter A', naclNa2co3: '', isDefault: true },
+  { id: 'r2',  time: '08:30', filter: 'Filter A', naclNa2co3: '', isDefault: true },
+  { id: 'r3',  time: '10:30', filter: '',         naclNa2co3: '', isDefault: true },
+  { id: 'r4',  time: '12:30', filter: 'Filter B', naclNa2co3: '', isDefault: true },
+  { id: 'r5',  time: '14:30', filter: 'Filter B', naclNa2co3: '', isDefault: true },
+  { id: 'r6',  time: '16:30', filter: 'Filter C', naclNa2co3: '', isDefault: true },
+  { id: 'r7',  time: '18:30', filter: 'Filter C', naclNa2co3: '', isDefault: true },
+  { id: 'r8',  time: '20:30', filter: 'Filter D', naclNa2co3: '', isDefault: true },
+  { id: 'r9',  time: '22:30', filter: 'Filter D', naclNa2co3: '', isDefault: true },
+  { id: 'r10', time: '00:30', filter: 'Filter A', naclNa2co3: '', isDefault: true },
+  { id: 'r11', time: '02:30', filter: 'Filter B', naclNa2co3: '', isDefault: true },
+  { id: 'r12', time: '04:30', filter: '',         naclNa2co3: '', isDefault: true },
 ];
 
 const FILTER_OPTIONS = [
   { value: '', label: 'Select Filter' },
-  { value: 'F-1', label: 'F-1 (Filter 1)' },
-  { value: 'F-2', label: 'F-2 (Filter 2)' },
-  { value: 'F-3', label: 'F-3 (Filter 3)' },
-  { value: 'F-4', label: 'F-4 (Filter 4)' },
-  { value: 'F-5', label: 'F-5 (Filter 5)' },
-  { value: 'F-6', label: 'F-6 (Filter 6)' },
-  { value: 'F-7', label: 'F-7 (Filter 7)' },
-  { value: 'F-8', label: 'F-8 (Filter 8)' },
-  { value: 'All', label: 'All Filters' },
+  { value: 'Filter A', label: 'Filter A' },
+  { value: 'Filter B', label: 'Filter B' },
+  { value: 'Filter C', label: 'Filter C' },
+  { value: 'Filter D', label: 'Filter D' },
 ];
 
 const isValidDecimal = (val) => val === '' || /^-?\d*\.?\d*$/.test(val);
@@ -449,7 +444,7 @@ const BicarbonateAnalysisPage = ({ plantId = 'sa' }) => {
                   Filter Selection
                 </th>
                 <th className="px-4 py-2.5 text-xs font-extrabold tracking-wider uppercase text-center border-r border-slate-800">
-                  NaCl / Na₂CO₃ (%)
+                  NaCl / Na₂CO₃
                 </th>
                 <th className="px-4 py-2.5 text-xs font-extrabold tracking-wider uppercase text-center min-w-[170px]">
                   NOTES
@@ -561,10 +556,10 @@ const BicarbonateAnalysisPage = ({ plantId = 'sa' }) => {
             <tfoot className="bg-slate-100/80 border-t-2 border-slate-300 sticky bottom-0 z-10 font-bold text-xs">
               <tr>
                 <td colSpan={4} className="px-4 py-2.5 text-right text-slate-700 uppercase tracking-wider font-extrabold border-r border-slate-300">
-                  Average NaCl / Na₂CO₃ (%):
+                  Average NaCl / Na₂CO₃:
                 </td>
                 <td className="px-4 py-2.5 text-center text-emerald-700 font-black text-sm border-r border-slate-300">
-                  {stats.avg !== null ? `${stats.avg}%` : '—'}
+                  {stats.avg !== null ? `${stats.avg}` : '—'}
                 </td>
                 <td className="px-4 py-2.5"></td>
               </tr>
@@ -591,7 +586,7 @@ const BicarbonateAnalysisPage = ({ plantId = 'sa' }) => {
           { label: 'Operating Date', value: date },
           { label: 'Target Slot', value: `${confirmData?.targetSlot || ''} (${confirmData?.targetRow?.time || ''})` },
           { label: 'Filter', value: confirmData?.targetRow?.filter || '—' },
-          { label: 'NaCl / Na₂CO₃ (%)', value: confirmData?.targetRow?.naclNa2co3 || '—' },
+          { label: 'NaCl / Na₂CO₃', value: confirmData?.targetRow?.naclNa2co3 || '—' },
         ]}
         columns={2}
       />

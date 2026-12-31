@@ -25,9 +25,9 @@ import {
 import { getCellLimit, validateCellValue } from '../../services/analysisValidation';
 
 const DEFAULT_READINGS = [
-  { id: '1', time: '07:00', fnh3: '', cnh3: '', ca: '', notes: '' },
-  { id: '2', time: '15:00', fnh3: '', cnh3: '', ca: '', notes: '' },
-  { id: '3', time: '23:00', fnh3: '', cnh3: '', ca: '', notes: '' },
+  { id: '1', time: '07:00', fnh3: '', cnh3: '', ca: '', chloride: '', notes: '' },
+  { id: '2', time: '15:00', fnh3: '', cnh3: '', ca: '', chloride: '', notes: '' },
+  { id: '3', time: '23:00', fnh3: '', cnh3: '', ca: '', chloride: '', notes: '' },
 ];
 
 const DEFAULT_LOCKS = {
@@ -45,8 +45,8 @@ const DEFAULT_LOCKS = {
   shift3Edits: 0,
 };
 
-const PARAM_FIELDS = ['fnh3', 'cnh3', 'ca', 'notes'];
-const NUMERIC_FIELDS = ['fnh3', 'cnh3'];
+const PARAM_FIELDS = ['fnh3', 'cnh3', 'ca', 'chloride', 'notes'];
+const NUMERIC_FIELDS = ['fnh3', 'cnh3', 'chloride'];
 const isValidDecimal = (val) => val === '' || /^-?\d*\.?\d*$/.test(val);
 
 const VacuumSealWaterAnalysisPage = ({ plantId = 'offset' }) => {
@@ -147,6 +147,7 @@ const VacuumSealWaterAnalysisPage = ({ plantId = 'offset' }) => {
                 fnh3: found.fnh3 !== undefined && found.fnh3 !== null ? String(found.fnh3) : '',
                 cnh3: found.cnh3 !== undefined && found.cnh3 !== null ? String(found.cnh3) : '',
                 ca: found.ca !== undefined && found.ca !== null ? String(found.ca).trim() : '',
+                chloride: found.chloride !== undefined && found.chloride !== null ? String(found.chloride) : '',
                 notes: found.notes !== undefined && found.notes !== null ? String(found.notes) : '',
               };
             }
@@ -290,6 +291,7 @@ const VacuumSealWaterAnalysisPage = ({ plantId = 'offset' }) => {
       { label: 'FNH3', value: targetRow?.fnh3 ? `${targetRow.fnh3} ppm` : '—' },
       { label: 'CNH3', value: targetRow?.cnh3 ? `${targetRow.cnh3} ppm` : '—' },
       { label: 'Ca', value: targetRow?.ca ? `${targetRow.ca}` : '—' },
+      { label: 'Chloride', value: targetRow?.chloride ? `${targetRow.chloride} ppm` : '—' },
     ];
 
     setConfirmData({
@@ -394,7 +396,7 @@ const VacuumSealWaterAnalysisPage = ({ plantId = 'offset' }) => {
             </div>
             <h1 className="text-xl font-black text-slate-900 tracking-tight flex items-center gap-2 mt-0.5">
               <Activity className="w-5 h-5 text-amber-600" />
-              BOTTOM ASH ANALYSIS
+              VACUUM SEAL WATER ANALYSIS
             </h1>
           </div>
         </div>
@@ -481,6 +483,9 @@ const VacuumSealWaterAnalysisPage = ({ plantId = 'offset' }) => {
                 </th>
                 <th className="py-2.5 px-4 text-center border-r border-slate-700">
                   Ca <span className="text-[10px] text-slate-300 font-normal">(ppm)</span>
+                </th>
+                <th className="py-2.5 px-4 text-center border-r border-slate-700">
+                  Chloride <span className="text-[10px] text-slate-300 font-normal">(ppm)</span>
                 </th>
                 <th className="py-2.5 px-4 text-center min-w-[170px]">
                   NOTES <span className="text-[10px] text-slate-300 font-normal">(Reason / Note)</span>
@@ -642,6 +647,39 @@ const VacuumSealWaterAnalysisPage = ({ plantId = 'offset' }) => {
                       {!caValid.isOutOfLimit && !caErr && caLimit && (row.ca === '' || row.ca === undefined) && (
                         <div className="text-[8.5px] text-slate-400 font-semibold mt-1 tracking-tight text-center">
                           NIL
+                        </div>
+                      )}
+                    </td>
+
+                    {/* Chloride (ppm) */}
+                    <td className="py-3 px-4 text-center border-r border-slate-100">
+                      <div className="relative">
+                        <input
+                          id={`vacuum-seal-water-input-${row.id}-chloride`}
+                          type="text"
+                          inputMode="decimal"
+                          value={row.chloride ?? ''}
+                          disabled={disabled}
+                          onChange={(e) => handleCellChange(row.id, 'chloride', e.target.value)}
+                          placeholder="0"
+                          className={`w-full text-center font-mono text-sm py-1.5 px-3 rounded-lg border-2 transition shadow-2xs ${
+                            disabled
+                              ? 'border-slate-200 bg-slate-100 text-slate-500 cursor-not-allowed select-text'
+                              : errors[`${row.id}_chloride`]
+                              ? 'border-red-500 bg-red-50 text-red-900 focus:ring-red-200'
+                              : row.chloride !== '' && row.chloride !== undefined
+                              ? 'border-slate-300 bg-white font-bold text-slate-900 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100'
+                              : 'border-slate-200 bg-slate-50/50 text-slate-400 focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-100'
+                          }`}
+                        />
+                        <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-slate-400 pointer-events-none">
+                          ppm
+                        </span>
+                      </div>
+                      <EditedBadge isEdited={editedFields[`${row.id}_chloride`] || editedFields[`${row.time}_chloride`] || editedFields[`${slotKey}_chloride`]} />
+                      {errors[`${row.id}_chloride`] && (
+                        <div className="text-[10px] text-red-600 font-semibold mt-1">
+                          {errors[`${row.id}_chloride`]}
                         </div>
                       )}
                     </td>

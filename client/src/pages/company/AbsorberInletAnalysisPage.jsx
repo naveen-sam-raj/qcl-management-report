@@ -107,6 +107,14 @@ const PARAMETERS = [
     colClass: 'min-w-[125px] border-r border-slate-800/50',
   },
   {
+    key: 'so2',
+    label: 'SO2',
+    formula: 'Sulphur Dioxide (PPM)',
+    unit: 'PPM',
+    placeholder: '0.0',
+    colClass: 'min-w-[125px] border-r border-slate-800/50',
+  },
+  {
     key: 'notes',
     label: 'NOTES',
     formula: 'Reason / Note',

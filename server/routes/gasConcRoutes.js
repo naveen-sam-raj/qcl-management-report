@@ -46,6 +46,7 @@ const PARAM_DISPLAY_NAMES = {
   seal: 'SEAL (OK / NOT OK)',
   recoveryCo2Con: 'RECOVERY CO2 CON %',
   cleaningGas: 'CLEANING GAS %',
+  middleGas: 'MIDDLE GAS %',
   bottomGas: 'BOTTOM GAS %',
 };
 
@@ -348,7 +349,7 @@ function createGasConcRouter({ getNow = () => new Date() } = {}) {
         const shiftName =
           shiftKey === 'shift1' ? 'Shift 1' : shiftKey === 'shift2' ? 'Shift 2' : 'Shift 3';
 
-        ['recoveryCo2Con', 'cleaningGas', 'bottomGas'].forEach((field) => {
+        ['recoveryCo2Con', 'cleaningGas', 'middleGas', 'bottomGas'].forEach((field) => {
           const val = r[field];
           if (val !== '' && val !== null && val !== undefined) {
             const num = Number(val);
@@ -380,6 +381,10 @@ function createGasConcRouter({ getNow = () => new Date() } = {}) {
           cleaningGas:
             r.cleaningGas !== '' && r.cleaningGas !== null && r.cleaningGas !== undefined
               ? String(r.cleaningGas)
+              : '',
+          middleGas:
+            r.middleGas !== '' && r.middleGas !== null && r.middleGas !== undefined
+              ? String(r.middleGas)
               : '',
           bottomGas:
             r.bottomGas !== '' && r.bottomGas !== null && r.bottomGas !== undefined
@@ -499,6 +504,7 @@ function createGasConcRouter({ getNow = () => new Date() } = {}) {
               isValueDifferent(er.seal, ir.seal) ||
               isValueDifferent(er.recoveryCo2Con, ir.recoveryCo2Con) ||
               isValueDifferent(er.cleaningGas, ir.cleaningGas) ||
+              isValueDifferent(er.middleGas, ir.middleGas) ||
               isValueDifferent(er.bottomGas, ir.bottomGas) ||
               isValueDifferent(er.notes, ir.notes)
             ) {
@@ -549,9 +555,10 @@ function createGasConcRouter({ getNow = () => new Date() } = {}) {
         incTargetRows.every((r) => {
           const recEmpty = r.recoveryCo2Con === '' || r.recoveryCo2Con === null || r.recoveryCo2Con === undefined;
           const clnEmpty = r.cleaningGas === '' || r.cleaningGas === null || r.cleaningGas === undefined;
+          const midEmpty = r.middleGas === '' || r.middleGas === null || r.middleGas === undefined;
           const botEmpty = r.bottomGas === '' || r.bottomGas === null || r.bottomGas === undefined;
           const notesEmpty = r.notes === '' || r.notes === null || r.notes === undefined || String(r.notes).trim() === '';
-          return recEmpty && clnEmpty && botEmpty && notesEmpty;
+          return recEmpty && clnEmpty && midEmpty && botEmpty && notesEmpty;
         });
 
       if (isShiftEmpty) {
@@ -573,6 +580,7 @@ function createGasConcRouter({ getNow = () => new Date() } = {}) {
           const prefix = r.id || `row_${idx}`;
           storedUnits[sk][`${prefix}_rec`] = r.recoveryCo2Con;
           storedUnits[sk][`${prefix}_cln`] = r.cleaningGas;
+          storedUnits[sk][`${prefix}_mid`] = r.middleGas || '';
           storedUnits[sk][`${prefix}_bot`] = r.bottomGas;
           storedUnits[sk][`${prefix}_seal`] = r.seal;
           storedUnits[sk][`${prefix}_notes`] = r.notes || '';
@@ -583,6 +591,7 @@ function createGasConcRouter({ getNow = () => new Date() } = {}) {
           const prefix = r.id || `row_${idx}`;
           incomingUnits[sk][`${prefix}_rec`] = r.recoveryCo2Con;
           incomingUnits[sk][`${prefix}_cln`] = r.cleaningGas;
+          incomingUnits[sk][`${prefix}_mid`] = r.middleGas || '';
           incomingUnits[sk][`${prefix}_bot`] = r.bottomGas;
           incomingUnits[sk][`${prefix}_seal`] = r.seal;
           incomingUnits[sk][`${prefix}_notes`] = r.notes || '';
@@ -680,7 +689,7 @@ function createGasConcRouter({ getNow = () => new Date() } = {}) {
         incRows.forEach((newRow) => {
           const oldRow = extRows.find((r) => r.id === newRow.id);
           if (oldRow) {
-            ['seal', 'recoveryCo2Con', 'cleaningGas', 'bottomGas'].forEach((field) => {
+            ['seal', 'recoveryCo2Con', 'cleaningGas', 'middleGas', 'bottomGas'].forEach((field) => {
               const ov = oldRow[field];
               const nv = newRow[field];
               if (isValueDifferent(ov, nv) && ov !== undefined && ov !== null && ov !== '') {

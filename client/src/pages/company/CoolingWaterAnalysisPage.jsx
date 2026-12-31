@@ -26,11 +26,6 @@ const emptyRow200 = { ph: '', frc: '', opo4: '', cl: '', notes: '' };
 
 const DEFAULT_READINGS_DAY = [
   { id: 't07', time: '07:00', ...emptyRowCW },
-  { id: 't09', time: '09:00', ...emptyRowCW },
-  { id: 't11', time: '11:00', ...emptyRowCW },
-  { id: 't13', time: '13:00', ...emptyRowCW },
-  { id: 't15', time: '15:00', ...emptyRowCW },
-  { id: 't17', time: '17:00', ...emptyRowCW },
 ];
 
 const DEFAULT_READINGS_200 = [
@@ -38,7 +33,7 @@ const DEFAULT_READINGS_200 = [
   { id: 't19', time: '19:00', ...emptyRow200 },
 ];
 
-const SLOTS_CW = ['t07', 't09', 't11', 't13', 't15', 't17'];
+const SLOTS_CW = ['t07'];
 const SLOTS_200 = ['t07', 't19'];
 
 const CW_NUMERIC_FIELDS = ['ph', 'frc', 'cl', 'opo4', 'turbidity', 'tds', 'fe', 'sio2', 'alk', 'so4', 'th', 'cah', 'mgh'];
@@ -319,7 +314,7 @@ const CoolingWaterAnalysisPage = ({ plantId = 'offset', is200 = false }) => {
             </div>
             <h1 className="text-xl font-black text-slate-900 tracking-tight flex items-center gap-2 mt-0.5">
               <ThermometerSnowflake className="w-5 h-5 text-cyan-600" />
-              {is200 ? 'COOLING WATER / 200# ANALYSIS' : 'COOLING WATER ANALYSIS (C.W WATER)'}
+              {is200 ? 'COOLING WATER CONTROL ANALYSIS' : 'COOLING WATER ANALYSIS (C.W WATER)'}
             </h1>
           </div>
         </div>
@@ -355,7 +350,7 @@ const CoolingWaterAnalysisPage = ({ plantId = 'offset', is200 = false }) => {
             <div className="flex items-center gap-2">
               <Clock className="w-4 h-4 text-blue-600" />
               <h2 className="text-xs font-bold text-slate-900 uppercase">
-                {is200 ? 'Cooling Water / 200# Shift Readings (07:00, 19:00)' : 'Cooling Water (C.W Water) Laboratory Readings'}
+                {is200 ? 'Cooling water Control Shift Readings (07:00, 19:00)' : 'Cooling Water (C.W Water) Laboratory Readings'}
               </h2>
             </div>
             <LockedDateDisplay date={date} id="cw-date-display" />

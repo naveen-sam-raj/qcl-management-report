@@ -43,11 +43,11 @@ export const PCL_TCL_LIMITS = {
     tolerance: 0.20,
     min: 0.03,
     max: 0.30,
-    unit: 'Kgm/m³',
-    formattedRange: '0.03–0.30 Kgm/m³',
-    formattedTarget: '0.05–0.10 Kgm/m³',
+    unit: '',
+    formattedRange: '0.03–0.30',
+    formattedTarget: '0.05–0.10',
     formattedTolerance: '+0.2 / -0.02',
-    notation: '0.05–0.10 Kgm/m³ +0.2 / -0.02',
+    notation: '0.05–0.10 +0.2 / -0.02',
     placeholder: '0.10',
   },
 };
@@ -147,9 +147,9 @@ const PclTclCell = ({
           title={
             limit
               ? isOutOfLimit
-                ? `OUT OF LIMIT: ${value} Kgm/m³ (Allowed: ${limit.formattedRange}, Target: ${limit.formattedTarget} ${limit.formattedTolerance})`
+                ? `OUT OF LIMIT: ${value} (Allowed: ${limit.formattedRange}, Target: ${limit.formattedTarget} ${limit.formattedTolerance})`
                 : hasValue
-                ? `NORMAL: ${value} Kgm/m³ (Allowed: ${limit.formattedRange})`
+                ? `NORMAL: ${value} (Allowed: ${limit.formattedRange})`
                 : `Allowed range: ${limit.formattedRange} (Notation: ${limit.notation || limit.formattedRange})`
               : ''
           }
@@ -215,7 +215,7 @@ const PclTclCell = ({
             <span
               id={`${id}-status`}
               className="px-1 py-0.2 rounded bg-rose-100 border border-rose-300 text-rose-900 text-[9px] font-black tracking-tight whitespace-nowrap animate-fadeIn flex items-center justify-center gap-0.5 shadow-2xs"
-              title={`OUT OF LIMIT: ${value} Kgm/m³ (Allowed: ${limit?.formattedRange || ''})`}
+              title={`OUT OF LIMIT: ${value} (Allowed: ${limit?.formattedRange || ''})`}
             >
               <AlertCircle className="w-2 h-2 text-rose-600 shrink-0" />
               <span>OUT OF LIMIT</span>
@@ -253,8 +253,15 @@ const PclTclAnalysisPage = ({ plantId = 'acl' }) => {
   const isViewOnly = user?.role === 'user';
   const basePath = isViewOnly ? '/portal' : '/admin/tfl';
 
-  // Dynamic limit config from registry
-  const limitPclTcl = getCellLimit(plantId, 'pcl-tcl', 'shift', 'pcltcl') || PCL_TCL_LIMITS.pcltcl;
+  // Dynamic limit config from registry (unit Kgm/m³ removed from display)
+  const rawLimitPclTcl = getCellLimit(plantId, 'pcl-tcl', 'shift', 'pcltcl') || PCL_TCL_LIMITS.pcltcl;
+  const limitPclTcl = {
+    ...rawLimitPclTcl,
+    unit: '',
+    formattedRange: String(rawLimitPclTcl.formattedRange || '0.03–0.30').replace(/\s*Kgm\/m³?/gi, '').trim(),
+    formattedTarget: String(rawLimitPclTcl.formattedTarget || '0.05–0.10').replace(/\s*Kgm\/m³?/gi, '').trim(),
+    notation: String(rawLimitPclTcl.notation || '0.05–0.10 +0.2 / -0.02').replace(/\s*Kgm\/m³?/gi, '').trim(),
+  };
 
   // ── States (Date is locked strictly to Today in Asia/Kolkata) ──
   const [date]                                      = useState(() => getOperatingDateIST());
@@ -920,7 +927,7 @@ const PclTclAnalysisPage = ({ plantId = 'acl' }) => {
           <div className="flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
             <span>
-              Parameter: <strong>PCL/TCL: 0.05–0.10 Kgm/m³ +0.2 / -0.02</strong> (Allowed range: <strong>0.03–0.30 Kgm/m³</strong>). Frequency: <strong>Once in a Shift</strong>.
+              Parameter: <strong>PCL/TCL: 0.05–0.10 +0.2 / -0.02</strong> (Allowed range: <strong>0.03–0.30</strong>). Frequency: <strong>Once in a Shift</strong>.
             </span>
           </div>
           <div className="text-[11px] text-slate-500 font-medium">

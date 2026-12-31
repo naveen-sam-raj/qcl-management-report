@@ -1,83 +1,54 @@
-import React, { useState, useCallback, useEffect, useMemo } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../components/common/Toast';
 import api from '../../services/api';
 import {
   ArrowLeft,
-  Calendar,
-  Save,
-  CheckCircle2,
-  AlertCircle,
   ChevronRight,
   Factory,
   PackageCheck,
   Clock,
   Layers,
   Lock,
-  Mail,
-  RefreshCw,
 } from 'lucide-react';
 import { StatusSaveButton, SaveStatusBanner } from '../../components/common/AnalysisStatusBanner';
 import ConfirmSaveModal from '../../components/common/ConfirmSaveModal';
 import { getOperatingDateIST, LockedDateDisplay, RecordStatusBadge } from '../../utils/co2AnalysisHelper';
 
-// ─── Shift & Component Parameters ─────────────────────────────────────────────
+// ─── ACL 300# Parameters & 2-Hourly Shift Slots ──────────────────────────────
 
 const ACL300_COMPONENTS = [
-  { key: 'p18',  label: '+18 %',  subLabel: '+18 Mesh Particle Spec', unit: '%', placeholder: '00.5' },
-  { key: 'p44',  label: '+44 %',  subLabel: '+44 Mesh Particle Spec', unit: '%', placeholder: '71.8' },
+  { key: 'p18', label: '+18 %', subLabel: '+18 Mesh Particle Spec', unit: '%', placeholder: '00.5' },
+  { key: 'p44', label: '+44 %', subLabel: '+44 Mesh Particle Spec', unit: '%', placeholder: '71.8' },
   { key: 'nacl', label: 'NaCl %', subLabel: 'Sodium Chloride Content', unit: '%', placeholder: '0.72' },
   { key: 'notes', label: 'NOTES', subLabel: 'Reason / Note', unit: '', placeholder: 'Reason / note...', isText: true },
 ];
 
-const SHIFTS = [
-  {
-    key: 'shift1',
-    name: 'SHIFT 1',
-    timing: '06:00 – 14:00 (I Shift)',
-    badgeColor: 'bg-blue-100 text-blue-800 border-blue-200',
-    iconColor: 'text-blue-600',
-  },
-  {
-    key: 'shift2',
-    name: 'SHIFT 2',
-    timing: '14:00 – 22:00 (II Shift)',
-    badgeColor: 'bg-indigo-100 text-indigo-800 border-indigo-200',
-    iconColor: 'text-indigo-600',
-  },
-  {
-    key: 'shift3',
-    name: 'SHIFT 3',
-    timing: '22:00 – 06:00 (III Shift)',
-    badgeColor: 'bg-teal-100 text-teal-800 border-teal-200',
-    iconColor: 'text-teal-600',
-  },
+const SLOTS = [
+  // Shift 1 (06:00 – 14:00)
+  { key: 's1_06', shift: 'SHIFT 1', shiftFilter: 'Shift 1', time: '06:00', badge: 'bg-blue-50 text-blue-700 border-blue-200' },
+  { key: 's1_08', shift: 'SHIFT 1', shiftFilter: 'Shift 1', time: '08:00', badge: 'bg-blue-50 text-blue-700 border-blue-200' },
+  { key: 's1_10', shift: 'SHIFT 1', shiftFilter: 'Shift 1', time: '10:00', badge: 'bg-blue-50 text-blue-700 border-blue-200' },
+  { key: 's1_12', shift: 'SHIFT 1', shiftFilter: 'Shift 1', time: '12:00', badge: 'bg-blue-50 text-blue-700 border-blue-200' },
+  // Shift 2 (14:00 – 22:00)
+  { key: 's2_14', shift: 'SHIFT 2', shiftFilter: 'Shift 2', time: '14:00', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+  { key: 's2_16', shift: 'SHIFT 2', shiftFilter: 'Shift 2', time: '16:00', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+  { key: 's2_18', shift: 'SHIFT 2', shiftFilter: 'Shift 2', time: '18:00', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+  { key: 's2_20', shift: 'SHIFT 2', shiftFilter: 'Shift 2', time: '20:00', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+  // Shift 3 (22:00 – 06:00)
+  { key: 's3_22', shift: 'SHIFT 3', shiftFilter: 'Shift 3', time: '22:00', badge: 'bg-teal-50 text-teal-700 border-teal-200' },
+  { key: 's3_00', shift: 'SHIFT 3', shiftFilter: 'Shift 3', time: '00:00', badge: 'bg-teal-50 text-teal-700 border-teal-200' },
+  { key: 's3_02', shift: 'SHIFT 3', shiftFilter: 'Shift 3', time: '02:00', badge: 'bg-teal-50 text-teal-700 border-teal-200' },
+  { key: 's3_04', shift: 'SHIFT 3', shiftFilter: 'Shift 3', time: '04:00', badge: 'bg-teal-50 text-teal-700 border-teal-200' },
 ];
 
-const buildInitialShiftData = () => ({
-  shift1: { p18: '', p44: '', nacl: '', notes: '' },
-  shift2: { p18: '', p44: '', nacl: '', notes: '' },
-  shift3: { p18: '', p44: '', nacl: '', notes: '' },
-});
+const SHIFT_TABS = ['All', 'Shift 1', 'Shift 2', 'Shift 3'];
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
+const buildEmptySlotsData = () =>
+  Object.fromEntries(SLOTS.map((s) => [s.key, { p18: '', p44: '', nacl: '', notes: '' }]));
 
 const isValidDecimal = (val) => val === '' || /^-?\d*\.?\d*$/.test(val);
-
-// Helper for exact date in Asia/Kolkata timezone (YYYY-MM-DD)
-const getTodayAsiaKolkata = () => {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Kolkata',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(new Date());
-  const y = parts.find((p) => p.type === 'year')?.value;
-  const m = parts.find((p) => p.type === 'month')?.value;
-  const d = parts.find((p) => p.type === 'day')?.value;
-  return `${y}-${m}-${d}`;
-};
 
 const formatDateDisplay = (isoDate) => {
   if (!isoDate) return '—';
@@ -93,8 +64,6 @@ const formatDateDisplay = (isoDate) => {
   }
 };
 
-// ─── Main Component ───────────────────────────────────────────────────────────
-
 const ACL300AnalysisPage = ({ plantId = 'acl' }) => {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -103,471 +72,286 @@ const ACL300AnalysisPage = ({ plantId = 'acl' }) => {
   const isViewOnly = user?.role === 'user';
   const basePath = isViewOnly ? '/portal' : '/admin/tfl';
 
-  // ── States (Date is locked strictly to Operating Date in Asia/Kolkata) ──
-  const [date]                                      = useState(() => getOperatingDateIST());
-  const [shiftsData, setShiftsData]                 = useState(buildInitialShiftData());
-  const [originalData, setOriginalData]             = useState(null);
-  const [errors, setErrors]                         = useState({});
-  const [saving, setSaving]                         = useState(false);
-  const [emailRetrying, setEmailRetrying]           = useState(false);
-  const [saveSuccess, setSaveSuccess]               = useState(false);
-  const [savePhase, setSavePhase]                   = useState('idle'); // 'idle' | 'saving'  | 'completed' | 'email_failed'
-  const [recordId, setRecordId]                     = useState(null);
-  const [recipientEmail, setRecipientEmail]         = useState('');
-  const [emailStatusDetail, setEmailStatusDetail]   = useState('');
-  const [lockedShifts, setLockedShifts]             = useState({});
-  const [editedFields, setEditedFields]             = useState({});
+  const [date] = useState(() => getOperatingDateIST());
+  const [activeTab, setActiveTab] = useState('All');
+  const [slotsData, setSlotsData] = useState(buildEmptySlotsData);
+  const [originalData, setOriginalData] = useState(null);
+  const [errors, setErrors] = useState({});
+  const [saving, setSaving] = useState(false);
+  const [saveSuccess, setSaveSuccess] = useState(false);
+  const [savePhase, setSavePhase] = useState('idle');
+  const [lockedSlots, setLockedSlots] = useState({});
+  const [editedFields, setEditedFields] = useState({});
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [confirmData, setConfirmData] = useState(null);
 
-  // Confirmation modal state
-  const [showConfirmModal, setShowConfirmModal]     = useState(false);
-  const [confirmData, setConfirmData]               = useState(null);
-
-  // Sequential Shift Workflow:
-  // - On initial load: SHIFT 1 is editable; SHIFT 2 & SHIFT 3 are waiting/disabled.
-  // - After SHIFT 1 save: SHIFT 1 remains editable until SHIFT 2 is saved; SHIFT 2 becomes available.
-  // - After SHIFT 2 save: SHIFT 1 is permanently locked; SHIFT 2 remains editable until SHIFT 3 is saved; SHIFT 3 becomes available.
-  // - After SHIFT 3 initial save: SHIFT 2 is permanently locked; exactly 1 final edit allowed for SHIFT 3.
-  // - After SHIFT 3 final edit: all 3 shifts permanently locked for that date.
-  const isShiftDisabled = useCallback((shiftKey) => {
-    if (isViewOnly) return true;
-    if (shiftKey === 'shift1') {
-      return Boolean(lockedShifts.shift1) || Boolean(lockedShifts.shift1Locked) || Boolean(lockedShifts.shift2Saved);
-    }
-    if (shiftKey === 'shift2') {
-      if (!lockedShifts.shift1Saved) return true;
-      return Boolean(lockedShifts.shift2) || Boolean(lockedShifts.shift2Locked) || Boolean(lockedShifts.shift3Saved);
-    }
-    if (shiftKey === 'shift3') {
-      if (!lockedShifts.shift2Saved) return true;
-      if (lockedShifts.shift3 || lockedShifts.shift3Locked) return true;
-      if (lockedShifts.shift3Saved && (lockedShifts.shift3Edits || 0) >= 1) return true;
+  const isSlotDisabled = useCallback(
+    (idx) => {
+      if (isViewOnly) return true;
+      const key = SLOTS[idx].key;
+      if (idx > 0 && !lockedSlots[`${SLOTS[idx - 1].key}Saved`]) return true;
+      if (lockedSlots[key] || lockedSlots[`${key}Locked`]) return true;
+      if (idx === SLOTS.length - 1 && lockedSlots[`${key}Saved`] && (lockedSlots[`${key}Edits`] || 0) >= 1) {
+        return true;
+      }
       return false;
-    }
-    return true;
-  }, [isViewOnly, lockedShifts]);
+    },
+    [isViewOnly, lockedSlots]
+  );
 
-  // Compute UI status for each shift row
-  const getShiftStatus = useCallback((shiftKey) => {
-    if (shiftKey === 'shift1') {
-      if (lockedShifts.shift1 || lockedShifts.shift1Locked || lockedShifts.shift2Saved) return 'LOCKED';
-      if (lockedShifts.shift1Saved) return 'EDITABLE';
-      return 'NEW';
-    }
-    if (shiftKey === 'shift2') {
-      if (lockedShifts.shift2 || lockedShifts.shift2Locked || lockedShifts.shift3Saved) return 'LOCKED';
-      if (lockedShifts.shift2Saved) return 'EDITABLE';
-      if (lockedShifts.shift1Saved) return 'OPEN';
-      return 'WAITING';
-    }
-    if (shiftKey === 'shift3') {
-      if (lockedShifts.shift3 || lockedShifts.shift3Locked || (lockedShifts.shift3Saved && (lockedShifts.shift3Edits || 0) >= 1))
+  const getSlotStatus = useCallback(
+    (idx) => {
+      const key = SLOTS[idx].key;
+      const isLast = idx === SLOTS.length - 1;
+      if (
+        lockedSlots[key] ||
+        lockedSlots[`${key}Locked`] ||
+        (isLast && lockedSlots[`${key}Saved`] && (lockedSlots[`${key}Edits`] || 0) >= 1)
+      ) {
         return 'LOCKED';
-      if (lockedShifts.shift3Saved) return 'EDITABLE';
-      if (lockedShifts.shift2Saved) return 'OPEN';
+      }
+      if (lockedSlots[`${key}Saved`]) return 'EDITABLE';
+      if (idx === 0) return 'NEW';
+      if (lockedSlots[`${SLOTS[idx - 1].key}Saved`]) return 'OPEN';
       return 'WAITING';
-    }
-    return 'WAITING';
-  }, [lockedShifts]);
+    },
+    [lockedSlots]
+  );
 
-  // Fetch existing data for current date
+  const populateFromRecord = (record) => {
+    const fetched = record?.shifts || record?.data?.shifts || {};
+    const populated = buildEmptySlotsData();
+    SLOTS.forEach((s) => {
+      if (fetched[s.key]) {
+        ACL300_COMPONENTS.forEach((comp) => {
+          const v = fetched[s.key][comp.key];
+          populated[s.key][comp.key] = v !== undefined && v !== null ? String(v) : '';
+        });
+      }
+    });
+    return populated;
+  };
+
   useEffect(() => {
     let active = true;
-    const fetchExistingData = async () => {
+    const fetchData = async () => {
       try {
-        const response = await api.get(`/api/acl-300-analysis?date=${date}`);
+        const res = await api.get(`/api/acl-300-analysis?date=${date}`);
         if (!active) return;
-
-        if (response.data?.assignedOperatorEmail || response.data?.emailRecipient) {
-          setRecipientEmail(response.data.emailRecipient || response.data.assignedOperatorEmail);
-        }
-        if (response.data?.emailStatus) {
-          if (response.data.emailStatus === 'sent') setSavePhase('completed');
-          else if (response.data.emailStatus === 'failed') setSavePhase('email_failed');
-          else setSavePhase('idle');
-        }
-
-        if (response.data && response.data.success && response.data.data) {
-          const payloadData = response.data.data;
-          const record = Array.isArray(payloadData) ? payloadData[0] : payloadData;
-          if (record && (record._id || record.id)) {
-            setRecordId(record._id || record.id);
-          }
-
-          if (record) {
-            const fetchedShifts = record.shifts || record.shiftRows || record.data?.shifts || record.data?.shiftRows || record.data;
-            if (fetchedShifts && typeof fetchedShifts === 'object') {
-              const populated = buildInitialShiftData();
-              SHIFTS.forEach((s) => {
-                if (fetchedShifts[s.key]) {
-                  ACL300_COMPONENTS.forEach((comp) => {
-                    const val = fetchedShifts[s.key][comp.key];
-                    populated[s.key][comp.key] = val !== undefined && val !== null ? String(val) : '';
-                  });
-                }
-              });
-              setShiftsData(populated);
-              setOriginalData(JSON.parse(JSON.stringify(populated)));
-            } else {
-              setShiftsData(buildInitialShiftData());
-              setOriginalData(null);
-            }
-
-            if (record.lockedShifts || record.data?.lockedShifts) {
-              setLockedShifts(record.lockedShifts || record.data?.lockedShifts);
-            } else {
-              setLockedShifts({});
-            }
-
-            if (record.editedFields || record.data?.editedFields) {
-              setEditedFields(record.editedFields || record.data?.editedFields);
-            } else {
-              setEditedFields({});
-            }
-          } else {
-            setShiftsData(buildInitialShiftData());
-            setOriginalData(null);
-            setLockedShifts({});
-            setEditedFields({});
-          }
+        const payload = res?.data?.data;
+        const record = Array.isArray(payload) ? payload[0] : payload;
+        if (record) {
+          const populated = populateFromRecord(record);
+          setSlotsData(populated);
+          setOriginalData(JSON.parse(JSON.stringify(populated)));
+          setLockedSlots(record.lockedSlots || record.data?.lockedSlots || {});
+          setEditedFields(record.editedFields || record.data?.editedFields || {});
         } else {
-          setShiftsData(buildInitialShiftData());
+          setSlotsData(buildEmptySlotsData());
           setOriginalData(null);
-          setLockedShifts({});
+          setLockedSlots({});
           setEditedFields({});
         }
       } catch (err) {
         if (!active) return;
-        console.warn('Could not fetch existing ACL 300# data', err);
-        setShiftsData(buildInitialShiftData());
+        console.warn('Could not fetch ACL 300# data', err);
+        setSlotsData(buildEmptySlotsData());
         setOriginalData(null);
-        setLockedShifts({});
+        setLockedSlots({});
         setEditedFields({});
       }
     };
-
-    fetchExistingData();
+    fetchData();
     return () => {
       active = false;
     };
   }, [date]);
 
-  // ── Input Changes ──
-  const handleInputChange = useCallback((shiftKey, paramKey, val) => {
-    if (paramKey !== 'notes' && !isValidDecimal(val)) return;
-    if (isShiftDisabled(shiftKey)) return;
+  const handleInputChange = useCallback(
+    (slotIdx, paramKey, val) => {
+      if (paramKey !== 'notes' && !isValidDecimal(val)) return;
+      if (isSlotDisabled(slotIdx)) return;
+      const slotKey = SLOTS[slotIdx].key;
 
-    setShiftsData((prev) => ({
-      ...prev,
-      [shiftKey]: {
-        ...(prev[shiftKey] || {}),
-        [paramKey]: val,
-      },
-    }));
+      setSlotsData((prev) => ({
+        ...prev,
+        [slotKey]: { ...(prev[slotKey] || {}), [paramKey]: val },
+      }));
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next[`${slotKey}_${paramKey}`];
+        return next;
+      });
+      setSaveSuccess(false);
+      setSavePhase('idle');
+    },
+    [isSlotDisabled]
+  );
 
-    // Clear validation error on change
-    setErrors((prev) => {
-      const copy = { ...prev };
-      delete copy[`${shiftKey}_${paramKey}`];
-      return copy;
+  const isSlotDiff = (oldSlot, newSlot) =>
+    ACL300_COMPONENTS.some((comp) => {
+      const ov = oldSlot?.[comp.key] ?? '';
+      const nv = newSlot?.[comp.key] ?? '';
+      if (comp.isText) return String(ov).trim() !== String(nv).trim();
+      if (ov === '' && nv === '') return false;
+      if (ov === '' || nv === '') return true;
+      return Number(ov) !== Number(nv);
     });
 
-    setSaveSuccess(false);
-    setSavePhase('idle');
-  }, [isShiftDisabled]);
+  const handleSaveClick = () => {
+    if (isViewOnly) return;
 
-  // ── Reset Handler ──
-  const handleReset = useCallback(() => {
-    if (originalData) {
-      setShiftsData(JSON.parse(JSON.stringify(originalData)));
-    } else {
-      setShiftsData(buildInitialShiftData());
-    }
-    setErrors({});
-    setSaveSuccess(false);
-    setSavePhase('idle');
-    showToast?.('Values reset.', 'info');
-  }, [originalData, showToast]);
-
-  // ── Validation ──
-  const validateForm = useCallback(() => {
-    let isValid = true;
     const newErrors = {};
-
-    SHIFTS.forEach((shift) => {
-      ACL300_COMPONENTS.forEach((comp) => {
-        if (comp.isText) return;
-        const val = shiftsData[shift.key]?.[comp.key];
-        if (val !== '' && val !== undefined && val !== null && isNaN(Number(val))) {
-          newErrors[`${shift.key}_${comp.key}`] = 'Invalid number';
-          isValid = false;
+    let valid = true;
+    SLOTS.forEach((s) => {
+      ACL300_COMPONENTS.forEach((c) => {
+        if (c.isText) return;
+        const v = slotsData[s.key]?.[c.key];
+        if (v !== '' && v !== null && v !== undefined && isNaN(Number(v))) {
+          newErrors[`${s.key}_${c.key}`] = 'Invalid';
+          valid = false;
         }
       });
     });
-
     setErrors(newErrors);
-    return isValid;
-  }, [shiftsData]);
-
-  // Helper to check if a shift differs from originalData
-  const isShiftDiff = (oldShift, newShift) => {
-    if (!oldShift && newShift) return true;
-    if (oldShift && !newShift) return false;
-    return ACL300_COMPONENTS.some((comp) => {
-      let oldVal = oldShift?.[comp.key] ?? null;
-      let newVal = newShift?.[comp.key] ?? null;
-      if (oldVal === '') oldVal = null;
-      if (newVal === '') newVal = null;
-      if (oldVal !== null && newVal !== null && !isNaN(Number(oldVal)) && !isNaN(Number(newVal))) {
-        return Number(oldVal) !== Number(newVal);
-      }
-      return String(oldVal) !== String(newVal);
-    });
-  };
-
-  // ── Open Save Confirmation Modal ──
-  const handleSaveClick = () => {
-    if (isViewOnly) return;
-    if (!validateForm()) {
-      showToast?.('Please correct numeric errors before saving.', 'error');
+    if (!valid) {
+      showToast?.('Please enter valid numbers before saving.', 'error');
       return;
     }
 
-    const shiftsToSave = [];
-    let isFinalEdit = false;
-
-    SHIFTS.forEach((shift) => {
-      if (isShiftDisabled(shift.key)) return;
-
-      const currentShiftData = shiftsData[shift.key];
-      const hasAnyValue = currentShiftData && Object.values(currentShiftData).some((v) => v !== '' && v !== null && v !== undefined);
-      const oldShiftData = originalData ? originalData[shift.key] : null;
-      const hasDiff = isShiftDiff(oldShiftData, currentShiftData);
-
-      if (hasAnyValue && hasDiff) {
-        shiftsToSave.push({
-          key: shift.key,
-          name: shift.name,
-          timing: shift.timing,
-        });
-
-        if (shift.key === 'shift3' && lockedShifts.shift3Saved && (lockedShifts.shift3Edits || 0) === 0) {
-          isFinalEdit = true;
-        }
+    const changedSlots = [];
+    SLOTS.forEach((s, idx) => {
+      if (isSlotDisabled(idx)) return;
+      const cur = slotsData[s.key] || {};
+      const old = originalData ? originalData[s.key] : null;
+      const hasVal = ACL300_COMPONENTS.some((c) => String(cur[c.key] || '').trim() !== '');
+      if (hasVal && isSlotDiff(old, cur)) {
+        changedSlots.push({ ...s, idx });
       }
     });
 
-    if (shiftsToSave.length === 0) {
-      showToast?.('No new or modified shift data found to save.', 'info');
+    if (changedSlots.length === 0) {
+      showToast?.('No new or modified 2-hourly slot found to save.', 'info');
+      return;
+    }
+    if (changedSlots.length > 1) {
+      showToast?.('Please save one 2-hourly slot at a time.', 'warning');
       return;
     }
 
-    if (shiftsToSave.length > 1) {
-      showToast?.('Only one shift can be saved at a time. Please save changes shift-by-shift.', 'warning');
-      return;
-    }
-
-    setConfirmData({
-      date,
-      shift: shiftsToSave[0],
-      isFinalEdit,
-    });
+    const target = changedSlots[0];
+    const isFinalEdit = target.idx === SLOTS.length - 1 && Boolean(lockedSlots[`${target.key}Saved`]);
+    setConfirmData({ slot: target, isFinalEdit });
     setShowConfirmModal(true);
   };
 
-  // ── Confirm Save / Submit ──
   const handleConfirmSave = async () => {
-    if (saving) return;
+    if (saving || !confirmData?.slot) return;
     setSaving(true);
     setSavePhase('saving');
     setSaveSuccess(false);
-
-    // Close confirmation modal immediately to prevent modal freeze
     setShowConfirmModal(false);
 
-    const shiftBeingSaved = confirmData?.shift;
-    const payload = {
-      date,
-      plant: plantId ? plantId.toUpperCase() : 'ACL',
-      analysisType: 'ACL 300# Analysis',
-      unit: 'ACL 300#',
-      frequency: 'Once in a shift',
-      shift: shiftBeingSaved ? shiftBeingSaved.name : 'SHIFT 1',
-      shifts: Object.fromEntries(
-        SHIFTS.map((s) => [
-          s.key,
-          Object.fromEntries(
-            ACL300_COMPONENTS.map((comp) => {
-              const val = shiftsData[s.key]?.[comp.key];
-              if (comp.isText) return [comp.key, val !== null && val !== undefined ? String(val).trim() : ''];
-              return [comp.key, val !== '' && val !== null && val !== undefined ? parseFloat(val) : null];
-            })
-          ),
-        ])
-      ),
-      submittedBy: user?.name || 'Plant Operator',
-      submittedAt: new Date().toISOString(),
+    const target = confirmData.slot;
+    const rawSlot = slotsData[target.key] || {};
+    const cleanSlot = {
+      p18: rawSlot.p18 !== '' ? parseFloat(rawSlot.p18) : null,
+      p44: rawSlot.p44 !== '' ? parseFloat(rawSlot.p44) : null,
+      nacl: rawSlot.nacl !== '' ? parseFloat(rawSlot.nacl) : null,
+      notes: String(rawSlot.notes || '').trim(),
     };
 
     try {
-      const response = await api.post('/api/acl-300-analysis', payload);
+      const response = await api.post('/api/acl-300-analysis', {
+        date,
+        plant: plantId ? plantId.toUpperCase() : 'ACL',
+        analysisType: 'ACL 300# Analysis',
+        unit: 'ACL 300#',
+        frequency: 'Once in 2 Hrs',
+        slotKey: target.key,
+        shifts: { [target.key]: cleanSlot },
+        submittedBy: user?.name || 'Plant Operator',
+      });
 
       if (response?.data?.noChange) {
-        setSaving(false);
         setSavePhase('idle');
-        showToast?.('No changes detected — save skipped', 'info');
+        showToast?.('No changes detected.', 'info');
         return;
       }
 
       if (!response?.data?.success) {
-        showToast?.(response?.data?.message || 'Unable to save ACL 300# data. Please try again.', 'error');
-        setSavePhase('idle');
+        setSavePhase('save_failed');
+        showToast?.(response?.data?.message || 'Save failed.', 'error');
         return;
       }
 
+      const savedDoc = response.data.data;
+      const synced = populateFromRecord(savedDoc);
+      setSlotsData(synced);
+      setOriginalData(JSON.parse(JSON.stringify(synced)));
+      if (savedDoc?.lockedSlots) setLockedSlots(savedDoc.lockedSlots);
+      if (savedDoc?.editedFields) setEditedFields(savedDoc.editedFields);
+
       setSaveSuccess(true);
-      const savedDoc = response.data?.data;
-      if (savedDoc && (savedDoc._id || savedDoc.id)) {
-        setRecordId(savedDoc._id || savedDoc.id);
-      }
-      if (savedDoc?.lockedShifts) {
-        setLockedShifts(savedDoc.lockedShifts);
-      }
-      if (savedDoc?.editedFields) {
-        setEditedFields(savedDoc.editedFields);
-      }
-      if (savedDoc?.shifts) {
-        // Sync originalData to persisted shifts
-        const synced = buildInitialShiftData();
-        SHIFTS.forEach((s) => {
-          if (savedDoc.shifts[s.key]) {
-            ACL300_COMPONENTS.forEach((comp) => {
-              const val = savedDoc.shifts[s.key][comp.key];
-              synced[s.key][comp.key] = val !== null && val !== undefined ? String(val) : '';
-            });
-          }
-        });
-        setShiftsData(synced);
-        setOriginalData(JSON.parse(JSON.stringify(synced)));
-      }
-
-      if (response.data?.emailRecipient) {
-        setRecipientEmail(response.data.emailRecipient);
-      }
-
-      const emailRes = response.data?.emailNotification;
-      const emailSent = response.data?.emailSent;
-      const emailPending = response.data?.emailPending;
-      const statusFromApi = response.data?.emailStatus;
-
-      if (emailSent || statusFromApi === 'sent') {
-        setSavePhase('completed');
-        setEmailStatusDetail(emailRes?.response || 'Delivered to SMTP server ✓');
-        showToast?.(`Saved — Email Sent ✓`, 'success');
-      } else if (statusFromApi === 'disabled') {
-        setSavePhase('completed');
-        setEmailStatusDetail('Notifications disabled for this plant');
-        showToast?.('Saved ✓', 'success');
-      } else {
-        setSavePhase('email_failed');
-        setEmailStatusDetail(emailRes?.error || 'Email delivery failed');
-        showToast?.('Data saved to database. Email delivery failed: ' + (emailRes?.error || 'Server error'), 'warning');
-      }
+      setSavePhase('completed');
+      showToast?.(`Saved ${target.shift} (${target.time}) ✓`, 'success');
     } catch (err) {
       setSavePhase('save_failed');
-      setSaveSuccess(false);
-      console.error('[ACL 300#] Save failed:', err);
-      const serverMessage = err.response?.data?.message || err.message;
-      showToast?.('Save Error: ' + serverMessage, 'error');
+      showToast?.('Save Error: ' + (err?.response?.data?.message || err.message), 'error');
     } finally {
       setSaving(false);
     }
   };
 
-  // ── Retry Email Dispatch ──
-  const handleRetryEmail = async () => {
-    if (!recordId) {
-      showToast?.('Cannot retry email: Record ID is not available.', 'error');
-      return;
-    }
-    if (emailRetrying) return;
-    setEmailRetrying(true);
-    try {
-      const response = await api.post(`/api/acl-300-analysis/${recordId}/retry-email`);
-      if (response.data?.emailSent) {
-        setSavePhase('completed');
-        setEmailStatusDetail('Email sent successfully on retry.');
-        showToast?.('Email resent successfully!', 'success');
-      } else {
-        setSavePhase('email_failed');
-        setEmailStatusDetail(response.data?.error || 'Email delivery failed on retry.');
-        showToast?.('Email retry failed: ' + (response.data?.error || 'Rejected by server'), 'error');
-      }
-    } catch (err) {
-      const msg = err.response?.data?.message || err.message;
-      setSavePhase('email_failed');
-      setEmailStatusDetail(msg);
-      showToast?.('Retry Email Error: ' + msg, 'error');
-    } finally {
-      setEmailRetrying(false);
-    }
-  };
-
-  // Check if all shifts are permanently locked
-  const isAllLocked = Boolean(
-    (lockedShifts.shift1 || lockedShifts.shift1Locked || lockedShifts.shift2Saved) &&
-    (lockedShifts.shift2 || lockedShifts.shift2Locked || lockedShifts.shift3Saved) &&
-    (lockedShifts.shift3 || lockedShifts.shift3Locked || ((lockedShifts.shift3Edits || 0) >= 1))
+  const visibleSlots = SLOTS.map((s, idx) => ({ ...s, idx })).filter(
+    (s) => activeTab === 'All' || s.shiftFilter === activeTab
   );
 
   return (
     <div className="space-y-3 sm:space-y-3.5 animate-fadeIn font-sans">
-      {/* ── Top Header Bar ─────────────────────────────────────────────────── */}
-      <div className="bg-white rounded-xl border border-slate-200/80 px-4 py-2.5 sm:px-5 sm:py-2.5 shadow-xs">
+      {/* Header */}
+      <div className="bg-white rounded-xl border border-slate-200/80 px-4 py-2.5 sm:px-5 shadow-xs">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          {/* Left: Back Button + Breadcrumb + Title */}
           <div className="flex items-center gap-3">
             <button
-              onClick={() => navigate(basePath)}
+              onClick={() => navigate(`${basePath}/plants/${plantId}`)}
               className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition border border-slate-200 shrink-0 cursor-pointer"
-              title="Return to Plants Overview"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back</span>
             </button>
-
             <div>
               <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-400">
-                <Factory className="w-3 h-3 text-slate-400" />
+                <Factory className="w-3 h-3" />
                 <span>ACL Plant</span>
                 <ChevronRight className="w-2.5 h-2.5" />
                 <PackageCheck className="w-3 h-3 text-blue-500" />
                 <span className="text-blue-600 font-semibold">ACL 300#</span>
               </div>
-              <h1 className="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight leading-tight">
-                ACL 300# Analysis
-              </h1>
+              <div className="flex items-center gap-2">
+                <h1 className="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight leading-tight">
+                  ACL 300# Analysis
+                </h1>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                  Once in 2 Hrs
+                </span>
+              </div>
             </div>
           </div>
 
-          {/* Right: Date Section + Actions */}
           <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
-            {/* Locked Operating Date (Asia/Kolkata) */}
             <LockedDateDisplay date={date} id="acl300-date-display" badgeText="Operating Day" />
-
-            {/* Actions */}
             {!isViewOnly ? (
-              <div className="flex items-center gap-2 shrink-0">
-
-                <StatusSaveButton
-                  id="btn-acl300-save"
-                  saving={saving}
-                  savePhase={savePhase}
-                  saveSuccess={saveSuccess}
-                  onClick={handleSaveClick}
-                  alwaysShowSaveText={true}
-                  title="Save permitted shift data and notify registered user"
-                />
-              </div>
+              <StatusSaveButton
+                id="btn-acl300-save"
+                saving={saving}
+                savePhase={savePhase}
+                saveSuccess={saveSuccess}
+                onClick={handleSaveClick}
+                alwaysShowSaveText={true}
+                defaultLabel="Save"
+                title="Save active 2-hourly slot"
+              />
             ) : (
               <div className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-100 border border-slate-200 text-slate-500 text-xs font-semibold">
                 <Lock className="w-3.5 h-3.5 text-slate-400" />
@@ -578,179 +362,132 @@ const ACL300AnalysisPage = ({ plantId = 'acl' }) => {
         </div>
       </div>
 
-      {/* ── Status Banner for Email Dispatch State ── */}
       <SaveStatusBanner
         id="acl300-status-banner"
         saveSuccess={saveSuccess}
         savePhase={savePhase}
         date={date}
         analysisName="ACL 300# Analysis"
-        recipientEmail={recipientEmail}
-        emailStatusDetail={emailStatusDetail}
-        onRetryEmail={handleRetryEmail}
         onDismiss={() => {
           setSaveSuccess(false);
           setSavePhase('idle');
         }}
-        saving={saving || emailRetrying}
+        saving={saving}
       />
 
-      {/* ── SINGLE UNIFIED BOX: Shift 1, 2, 3 Rows with Fixed Top Parameters ── */}
+      {/* Main Card */}
       <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden">
-        {/* Card Header */}
-        <div className="px-4 py-2 sm:px-5 sm:py-2.5 border-b border-slate-100 bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white flex items-center justify-between">
+        <div className="px-4 py-2 sm:px-5 sm:py-2.5 border-b border-slate-100 bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <div className="p-1 bg-blue-600/30 rounded-md border border-blue-400/30">
               <Layers className="w-3.5 h-3.5 text-blue-300" />
             </div>
             <div>
               <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-100">
-                ACL 300# SHIFT ANALYSIS
+                ACL 300# — 2-HOURLY SHIFT ANALYSIS
               </h2>
               <p className="text-[10px] sm:text-[11px] text-slate-300">
-                Particle Size Distribution (+18 Mesh, +44 Mesh) & Sodium Chloride (NaCl %)
+                4 slots per shift (Once in 2 Hrs) • +18 %, +44 %, NaCl % & Notes
               </p>
             </div>
           </div>
 
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-500/20 text-blue-200 border border-blue-400/30 uppercase tracking-wider">
-            3 Shifts • 3 Parameters
-          </span>
+          <div className="flex items-center gap-1 bg-slate-800/70 p-0.5 rounded-lg border border-slate-700">
+            {SHIFT_TABS.map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setActiveTab(tab)}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition cursor-pointer ${
+                  activeTab === tab
+                    ? 'bg-blue-600 text-white shadow-2xs'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                {tab}
+              </button>
+            ))}
+          </div>
         </div>
 
-        {/* Unified Table Structure: Fixed Component Headers at Top, Shifts 1, 2, 3 Rows Underneath */}
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
-            {/* ── FIXED TOP HEADERS (+18 %, +44 %, NaCl %) ── */}
             <thead>
               <tr className="bg-slate-50/90 border-b border-slate-200">
-                <th className="py-2.5 px-4 sm:px-6 text-xs font-extrabold uppercase tracking-wider text-slate-600 w-1/4">
-                  Shift / Schedule
+                <th className="py-2.5 px-4 text-xs font-extrabold uppercase tracking-wider text-slate-600 w-52">
+                  Time / Shift
                 </th>
-
-                {/* +18 % Component Header */}
-                <th className="py-2 px-3 text-center w-1/4">
-                  <div className="text-xs sm:text-sm font-extrabold text-slate-900 font-mono tracking-tight">
-                    +18 %
-                  </div>
-                  <div className="text-[10px] text-slate-400 font-normal">
-                    (+18 Mesh Particle Spec)
-                  </div>
+                <th className="py-2.5 px-3 text-center text-xs font-extrabold uppercase tracking-wider text-slate-600 w-28">
+                  Status
                 </th>
-
-                {/* +44 % Component Header */}
-                <th className="py-2 px-3 text-center w-1/4">
-                  <div className="text-xs sm:text-sm font-extrabold text-slate-900 font-mono tracking-tight">
-                    +44 %
-                  </div>
-                  <div className="text-[10px] text-slate-400 font-normal">
-                    (+44 Mesh Particle Spec)
-                  </div>
-                </th>
-
-                {/* NaCl % Component Header */}
-                <th className="py-2 px-3 text-center">
-                  <div className="text-xs sm:text-sm font-extrabold text-slate-900 font-mono tracking-tight">
-                    NaCl %
-                  </div>
-                  <div className="text-[10px] text-slate-400 font-normal">
-                    (Sodium Chloride Content)
-                  </div>
-                </th>
-
-                {/* NOTES Header */}
-                <th className="py-2 px-3 text-center min-w-[170px]">
-                  <div className="text-xs sm:text-sm font-extrabold text-slate-900 tracking-tight">
-                    NOTES
-                  </div>
-                  <div className="text-[10px] text-slate-400 font-normal">
-                    (Reason / Note)
-                  </div>
-                </th>
+                {ACL300_COMPONENTS.map((comp) => (
+                  <th key={comp.key} className={`py-2 px-3 text-center ${comp.isText ? 'min-w-[180px]' : ''}`}>
+                    <div className="text-xs sm:text-sm font-extrabold text-slate-900 font-mono tracking-tight">
+                      {comp.label}
+                    </div>
+                    <div className="text-[10px] text-slate-400 font-normal">
+                      ({comp.subLabel})
+                    </div>
+                  </th>
+                ))}
               </tr>
             </thead>
 
-            {/* ── SHIFT 1, SHIFT 2, SHIFT 3 ROWS ── */}
             <tbody className="divide-y divide-slate-100">
-              {SHIFTS.map((shift) => {
-                const disabled = isShiftDisabled(shift.key);
-
+              {visibleSlots.map((slot) => {
+                const disabled = isSlotDisabled(slot.idx);
                 return (
                   <tr
-                    key={shift.key}
-                    className={`transition-colors ${
-                      disabled ? 'bg-slate-50/50' : 'hover:bg-slate-50/60'
-                    }`}
+                    key={slot.key}
+                    className={`transition-colors ${disabled ? 'bg-slate-50/50' : 'hover:bg-blue-50/30'}`}
                   >
-                    {/* Shift Label Column */}
-                    <td className="py-2.5 sm:py-3 px-4 sm:px-6 align-middle">
+                    <td className="py-2.5 px-4 align-middle">
                       <div className="flex items-center gap-2.5">
-                        <div className={`p-1.5 rounded-lg border shrink-0 ${disabled ? 'bg-slate-100 border-slate-200 text-slate-400' : 'bg-slate-100 border-slate-200'}`}>
-                          {disabled ? (
-                            <Lock className="w-3.5 h-3.5 text-slate-400" />
-                          ) : (
-                            <Clock className={`w-3.5 h-3.5 ${shift.iconColor}`} />
-                          )}
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs sm:text-sm font-extrabold text-slate-900 tracking-tight">
-                              {shift.name}
-                            </span>
-                            <RecordStatusBadge status={getShiftStatus(shift.key)} />
-                          </div>
-                          <div className="text-[11px] text-slate-400">
-                            {shift.timing}
-                          </div>
-                        </div>
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-xs font-mono font-bold text-slate-800">
+                          <Clock className="w-3 h-3 text-slate-500" />
+                          {slot.time}
+                        </span>
+                        <span className={`px-2 py-0.5 rounded border text-[10px] font-bold uppercase ${slot.badge}`}>
+                          {slot.shift}
+                        </span>
                       </div>
                     </td>
 
-                    {/* Inputs for each component with EDITED badge */}
+                    <td className="py-2.5 px-3 text-center align-middle">
+                      <RecordStatusBadge status={getSlotStatus(slot.idx)} />
+                    </td>
+
                     {ACL300_COMPONENTS.map((comp) => {
-                      const fieldKey = `${shift.key}_${comp.key}`;
+                      const fieldKey = `${slot.key}_${comp.key}`;
                       const isTextField = Boolean(comp.isText);
                       const isEdited = !isTextField && Boolean(editedFields[fieldKey]);
-                      const val = shiftsData[shift.key]?.[comp.key] ?? '';
+                      const val = slotsData[slot.key]?.[comp.key] ?? '';
 
                       return (
-                        <td key={comp.key} className="py-2 sm:py-2.5 px-3 text-center align-middle">
+                        <td key={comp.key} className="py-2 px-3 text-center align-middle">
                           <div className="relative inline-block">
                             <input
-                              id={`acl300-${shift.key}-${comp.key}`}
+                              id={`acl300-${slot.key}-${comp.key}`}
                               type="text"
                               inputMode={isTextField ? 'text' : 'decimal'}
                               value={val}
                               placeholder={disabled ? '—' : comp.placeholder}
                               disabled={disabled}
-                              onChange={(e) => handleInputChange(shift.key, comp.key, e.target.value)}
-                              className={`${isTextField ? 'w-40 sm:w-44 text-xs' : 'w-28 sm:w-32 text-xs sm:text-sm font-mono'} px-2.5 py-1.5 font-bold text-center rounded-lg transition-all focus:outline-none shadow-2xs ${
+                              onChange={(e) => handleInputChange(slot.idx, comp.key, e.target.value)}
+                              className={`${isTextField ? 'w-44 text-xs' : 'w-28 text-xs sm:text-sm font-mono'} px-2.5 py-1.5 font-bold text-center rounded-lg transition-all focus:outline-none shadow-2xs ${
                                 disabled
-                                  ? 'border border-slate-200 bg-slate-50 text-slate-500 cursor-not-allowed select-text opacity-85'
+                                  ? 'border border-slate-200 bg-slate-50 text-slate-500 cursor-not-allowed opacity-85'
                                   : !isTextField && errors[fieldKey]
-                                  ? 'border-2 border-red-500 bg-red-50 text-red-900 focus:ring-2 focus:ring-red-200'
+                                  ? 'border-2 border-red-500 bg-red-50 text-red-900'
                                   : val !== ''
-                                  ? 'border-2 border-blue-500 bg-blue-50/50 text-blue-900 font-extrabold focus:ring-2 focus:ring-blue-200'
+                                  ? 'border-2 border-blue-500 bg-blue-50/50 text-blue-900'
                                   : 'border-2 border-slate-200 bg-white hover:border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-900'
                               }`}
-                              aria-label={`${shift.name} ${comp.label}`}
                             />
-
-                            {/* Small Field-Level EDITED Badge */}
                             {isEdited && (
-                              <span
-                                id={`${fieldKey}-edited-badge`}
-                                className="absolute -top-1.5 -right-2 px-1 py-0.2 rounded bg-amber-100 border border-amber-300 text-amber-800 text-[8px] font-black uppercase tracking-tight shadow-2xs animate-fadeIn select-none"
-                                title="Value modified after initial save"
-                              >
+                              <span className="absolute -top-1.5 -right-2 px-1 rounded bg-amber-100 border border-amber-300 text-amber-800 text-[8px] font-black uppercase">
                                 EDITED
                               </span>
-                            )}
-
-                            {!isTextField && errors[fieldKey] && (
-                              <p className="text-[10px] text-red-600 font-bold mt-0.5 text-center animate-fadeIn absolute -bottom-3.5 left-0 right-0">
-                                {errors[fieldKey]}
-                              </p>
                             )}
                           </div>
                         </td>
@@ -763,51 +500,39 @@ const ACL300AnalysisPage = ({ plantId = 'acl' }) => {
           </table>
         </div>
 
-        {/* Card Footer */}
-        <div className="px-4 py-2 border-t border-slate-100 bg-slate-50/60 text-[11px] text-slate-500 flex items-center justify-between">
-          <span>ACL 300# Operational Quality Standard (Particle Distribution & NaCl %) — One correction allowed after first save; saving the next shift locks the previous one.</span>
+        <div className="px-4 py-2 border-t border-slate-100 bg-slate-50/60 text-[11px] text-slate-500 flex flex-wrap items-center justify-between gap-2">
+          <span>Sequential 2-hourly entry (4 slots per shift × 3 shifts = 12 slots). Saving the next slot locks the previous one.</span>
           <span className="font-semibold text-slate-700">TFL ACL Plant Standard</span>
         </div>
       </div>
 
-      {/* ── SAVE CONFIRMATION MODAL ────────────────────────────────────────── */}
       <ConfirmSaveModal
         isOpen={Boolean(showConfirmModal && confirmData)}
         onCancel={() => setShowConfirmModal(false)}
         onConfirm={handleConfirmSave}
         saving={saving}
-        title={`Confirm Save — ${confirmData?.shift?.name || ''}`}
-        subtitle={`ACL 300 Analysis for ${formatDateDisplay(date)}`}
+        title={`Confirm Save — ${confirmData?.slot?.shift || ''} (${confirmData?.slot?.time || ''})`}
+        subtitle={`ACL 300# Analysis for ${formatDateDisplay(date)}`}
         prompt={
           <>
-            Are you sure you want to save measurement data for{' '}
-            <strong className="text-slate-900">{confirmData?.shift?.name}</strong> on{' '}
-            <strong className="text-slate-900">{formatDateDisplay(date)}</strong>?
+            Save measurement data for{' '}
+            <strong className="text-slate-900">
+              {confirmData?.slot?.shift} • {confirmData?.slot?.time}
+            </strong>{' '}
+            on <strong className="text-slate-900">{formatDateDisplay(date)}</strong>?
           </>
         }
         isFinalEdit={confirmData?.isFinalEdit}
         warningNotice={
           confirmData?.isFinalEdit
-            ? '⚠️ Note: This is your final edit for SHIFT 3. After this save, all shifts for this date will be permanently locked.'
+            ? 'Final Edit: After this save, all 12 slots for today will be permanently locked.'
             : null
         }
-        sectionTitle={`Values to be saved (${confirmData?.shift?.name || ''}):`}
-        items={ACL300_COMPONENTS.map((comp) => {
-          const shiftKey = confirmData?.shift?.key || 'shift1';
-          const val = shiftsData[shiftKey]?.[comp.key];
-          if (comp.isText) {
-            return {
-              label: `${comp.label} (${comp.subLabel})`,
-              value: val ? String(val) : '—',
-            };
-          }
-          return {
-            label: `${comp.label} (${comp.subLabel})`,
-            value: val !== '' && val !== null && val !== undefined ? `${val} %` : '—',
-          };
-        })}
-        columns={2}
-        recipientEmail={recipientEmail}
+        sectionTitle="Values to be saved:"
+        items={ACL300_COMPONENTS.map((comp) => ({
+          label: comp.label,
+          value: confirmData?.slot ? slotsData[confirmData.slot.key]?.[comp.key] || '—' : '—',
+        }))}
       />
     </div>
   );

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useMatch } from 'react-router-dom';
-import { Plus, Trash2, Pencil, X, Save, FlaskConical, Calendar, Clock } from 'lucide-react';
+import { Plus, Trash2, Save, CheckCircle2, Clock } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 
@@ -17,13 +17,64 @@ const getTodayIST = () => {
   }
 };
 
-const EMPTY_FORM = () => ({
-  id: null,
-  sampleLabel: '',
-  time: '',
-  notes: '',
-  parameters: [{ name: '', value: '', unit: '' }],
-});
+const getShiftFromTime = (timeStr) => {
+  if (!timeStr || !timeStr.includes(':')) return 'CUSTOM';
+  const hour = parseInt(timeStr.split(':')[0], 10);
+  if (Number.isNaN(hour)) return 'CUSTOM';
+  if (hour >= 6 && hour < 14) return 'SHIFT 1';
+  if (hour >= 14 && hour < 22) return 'SHIFT 2';
+  return 'SHIFT 3';
+};
+
+const IGNORED_HEADER_LABELS = new Set([
+  '#',
+  'TIME',
+  'SAMPLING TIME',
+  'SHIFT',
+  'SHIFT & STATUS',
+  'STATUS',
+  'ACTION',
+  'ACTIONS',
+  'NOTES',
+  'NOTES (REASON / NOTE)',
+  'PARAMETER / TANK',
+  'SAMPLE / STREAM',
+  'TIME / SHIFT',
+  'DATE',
+  'EDIT',
+]);
+
+/**
+ * Reads parameter column labels directly from the active analysis table above
+ * so every "+ Add Custom Slot" row matches the page's exact parameters.
+ */
+const detectPageParameters = () => {
+  try {
+    const mainTables = Array.from(document.querySelectorAll('main table'));
+    const candidate = mainTables.find((t) => !t.dataset.extraSamplesTable);
+    if (!candidate) return [];
+
+    const headers = Array.from(candidate.querySelectorAll('thead tr:first-child th'));
+    const found = [];
+
+    for (const th of headers) {
+      const firstLineEl = th.querySelector('div:first-child, span:first-child');
+      const raw = (firstLineEl ? firstLineEl.textContent : th.textContent || '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const upper = raw.toUpperCase();
+      if (!raw || upper.length > 24) continue;
+      if (IGNORED_HEADER_LABELS.has(upper)) continue;
+      if (upper.includes('SHIFT &') || upper.includes('REASON /')) continue;
+      if (!found.includes(raw)) {
+        found.push(raw);
+      }
+    }
+    return found.slice(0, 12);
+  } catch {
+    return [];
+  }
+};
 
 const ExtraSamplesPanel = () => {
   const { user } = useAuth();
@@ -36,13 +87,26 @@ const ExtraSamplesPanel = () => {
   const analysisType = rawOption ? rawOption.trim() : null;
   const isAdmin = user?.role === 'company_admin' || user?.role === 'super_admin';
 
-  const [selectedDate, setSelectedDate] = useState(getTodayIST);
-  const [samples, setSamples] = useState([]);
+  const [selectedDate] = useState(getTodayIST);
+  const [customTime, setCustomTime] = useState('');
+  const [detectedParams, setDetectedParams] = useState([]);
+  const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [showForm, setShowForm] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState(EMPTY_FORM);
+  const [savingRowId, setSavingRowId] = useState(null);
   const [feedback, setFeedback] = useState(null);
+
+  const normalizeDbRow = (s) => ({
+    localId: s._id,
+    _id: s._id,
+    isNew: false,
+    isDirty: false,
+    sampleLabel: s.sampleLabel || getShiftFromTime(s.time),
+    time: s.time || '',
+    notes: s.notes || '',
+    parameters: Array.isArray(s.parameters)
+      ? s.parameters.map((p) => ({ name: p.name || '', value: p.value ?? '', unit: p.unit || '' }))
+      : [],
+  });
 
   const fetchSamples = useCallback(async () => {
     if (!plantId || !analysisType || !selectedDate) return;
@@ -51,394 +115,342 @@ const ExtraSamplesPanel = () => {
       const res = await api.get('/extra-samples', {
         params: { plantId, analysisType, date: selectedDate },
       });
-      setSamples(Array.isArray(res?.data?.data) ? res.data.data : []);
+      const list = Array.isArray(res?.data?.data) ? res.data.data : [];
+      setRows(list.map(normalizeDbRow));
     } catch (err) {
       console.error('[ExtraSamplesPanel] Fetch error:', err);
-      setSamples([]);
+      setRows([]);
     } finally {
       setLoading(false);
     }
   }, [plantId, analysisType, selectedDate]);
 
   useEffect(() => {
-    setShowForm(false);
-    setForm(EMPTY_FORM());
     setFeedback(null);
+    setCustomTime('');
     fetchSamples();
-  }, [fetchSamples]);
+    // Detect page parameters after the analysis page renders
+    const timer = setTimeout(() => {
+      setDetectedParams(detectPageParameters());
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [fetchSamples, analysisType, plantId]);
 
   if (!match || !plantId || !analysisType) return null;
 
-  const openAddForm = () => {
-    setForm(EMPTY_FORM());
-    setFeedback(null);
-    setShowForm(true);
-  };
-
-  const openEditForm = (sample) => {
-    setForm({
-      id: sample._id,
-      sampleLabel: sample.sampleLabel || '',
-      time: sample.time || '',
-      notes: sample.notes || '',
-      parameters:
-        Array.isArray(sample.parameters) && sample.parameters.length > 0
-          ? sample.parameters.map((p) => ({
-              name: p.name || '',
-              value: p.value ?? '',
-              unit: p.unit || '',
-            }))
-          : [{ name: '', value: '', unit: '' }],
+  // All columns to show in the custom slots table
+  const allParamNames = (() => {
+    const names = [...detectedParams];
+    rows.forEach((r) => {
+      (r.parameters || []).forEach((p) => {
+        if (p.name && !names.includes(p.name)) {
+          names.push(p.name);
+        }
+      });
     });
+    return names.length > 0 ? names : ['Value'];
+  })();
+
+  const handleAddCustomSlot = () => {
     setFeedback(null);
-    setShowForm(true);
+    const liveDetected = detectPageParameters();
+    const paramNames = liveDetected.length > 0 ? liveDetected : allParamNames;
+    if (liveDetected.length > 0) setDetectedParams(liveDetected);
+
+    const timeVal = customTime.trim() || new Date().toTimeString().slice(0, 5);
+    const shiftLabel = getShiftFromTime(timeVal);
+    const newRow = {
+      localId: `new_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      _id: null,
+      isNew: true,
+      isDirty: true,
+      sampleLabel: shiftLabel,
+      time: timeVal,
+      notes: '',
+      parameters: paramNames.map((name) => ({ name, value: '', unit: '' })),
+    };
+
+    setRows((prev) => [...prev, newRow]);
+    setCustomTime('');
   };
 
-  const updateParamRow = (idx, field, val) => {
-    setForm((prev) => ({
-      ...prev,
-      parameters: prev.parameters.map((p, i) => (i === idx ? { ...p, [field]: val } : p)),
-    }));
+  const getParamValue = (row, paramName) => {
+    const found = (row.parameters || []).find((p) => p.name === paramName);
+    return found ? found.value : '';
   };
 
-  const addParamRow = () => {
-    setForm((prev) => ({
-      ...prev,
-      parameters: [...prev.parameters, { name: '', value: '', unit: '' }],
-    }));
-  };
-
-  const removeParamRow = (idx) => {
-    setForm((prev) => ({
-      ...prev,
-      parameters: prev.parameters.length > 1 ? prev.parameters.filter((_, i) => i !== idx) : [{ name: '', value: '', unit: '' }],
-    }));
-  };
-
-  const handleSave = async (e) => {
-    e.preventDefault();
+  const updateRowField = (localId, field, value) => {
+    setRows((prev) =>
+      prev.map((r) => (r.localId === localId ? { ...r, [field]: value, isDirty: true } : r))
+    );
     setFeedback(null);
+  };
 
-    if (!form.sampleLabel.trim()) {
-      setFeedback({ type: 'error', text: 'Sample Name / Label is required.' });
+  const updateRowParam = (localId, paramName, value) => {
+    setRows((prev) =>
+      prev.map((r) => {
+        if (r.localId !== localId) return r;
+        const exists = (r.parameters || []).some((p) => p.name === paramName);
+        const nextParams = exists
+          ? r.parameters.map((p) => (p.name === paramName ? { ...p, value } : p))
+          : [...(r.parameters || []), { name: paramName, value, unit: '' }];
+        return { ...r, parameters: nextParams, isDirty: true };
+      })
+    );
+    setFeedback(null);
+  };
+
+  const handleSaveRow = async (row) => {
+    const cleanedParams = (row.parameters || []).filter((p) => p.name && String(p.value ?? '').trim() !== '');
+    if (cleanedParams.length === 0 && !String(row.notes || '').trim()) {
+      setFeedback({ type: 'error', text: 'Please enter at least one value or reason/note before saving.' });
       return;
     }
 
-    const cleanedParams = form.parameters
-      .map((p) => ({ name: p.name.trim(), value: String(p.value ?? '').trim(), unit: p.unit.trim() }))
-      .filter((p) => p.name !== '');
-
-    const hasVal = cleanedParams.some((p) => p.value !== '');
-    if (!hasVal && !form.notes.trim()) {
-      setFeedback({ type: 'error', text: 'Please enter at least one parameter value or a note/reason.' });
-      return;
-    }
-
-    setSaving(true);
+    setSavingRowId(row.localId);
+    setFeedback(null);
     try {
       const payload = {
         plantId,
         analysisType,
         date: selectedDate,
-        sampleLabel: form.sampleLabel.trim(),
-        time: form.time.trim(),
-        notes: form.notes.trim(),
+        sampleLabel: String(row.sampleLabel || '').trim() || getShiftFromTime(row.time),
+        time: String(row.time || '').trim(),
+        notes: String(row.notes || '').trim(),
         parameters: cleanedParams,
       };
 
-      if (form.id) {
-        await api.put(`/extra-samples/${form.id}`, payload);
-        setFeedback({ type: 'success', text: 'Extra sample updated.' });
+      let saved;
+      if (row._id) {
+        const res = await api.put(`/extra-samples/${row._id}`, payload);
+        saved = res?.data?.data;
       } else {
-        await api.post('/extra-samples', payload);
-        setFeedback({ type: 'success', text: 'Extra sample added.' });
+        const res = await api.post('/extra-samples', payload);
+        saved = res?.data?.data;
       }
 
-      setShowForm(false);
-      setForm(EMPTY_FORM());
-      await fetchSamples();
+      if (saved) {
+        setRows((prev) =>
+          prev.map((r) => (r.localId === row.localId ? normalizeDbRow(saved) : r))
+        );
+      }
+      setFeedback({ type: 'success', text: `Custom slot ${payload.time || ''} saved.` });
     } catch (err) {
       setFeedback({
         type: 'error',
-        text: err?.response?.data?.message || 'Failed to save extra sample.',
+        text: err?.response?.data?.message || 'Failed to save custom slot.',
       });
     } finally {
-      setSaving(false);
+      setSavingRowId(null);
     }
   };
 
-  const handleDelete = async (id) => {
+  const handleDeleteRow = async (row) => {
     setFeedback(null);
+    if (!row._id) {
+      setRows((prev) => prev.filter((r) => r.localId !== row.localId));
+      return;
+    }
     try {
-      await api.delete(`/extra-samples/${id}`);
-      setFeedback({ type: 'success', text: 'Extra sample deleted.' });
-      await fetchSamples();
+      await api.delete(`/extra-samples/${row._id}`);
+      setRows((prev) => prev.filter((r) => r.localId !== row.localId));
+      setFeedback({ type: 'success', text: 'Custom slot removed.' });
     } catch (err) {
       setFeedback({
         type: 'error',
-        text: err?.response?.data?.message || 'Failed to delete extra sample.',
+        text: err?.response?.data?.message || 'Failed to delete custom slot.',
       });
     }
   };
 
+  // Hide empty bar for read-only users when there are no custom slots saved
+  if (!isAdmin && rows.length === 0) return null;
+
   return (
-    <section className="mt-6 bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
-      {/* Header */}
-      <div className="px-4 py-3 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <FlaskConical className="w-4 h-4 text-sky-400" />
-          <h3 className="text-sm font-bold tracking-wide uppercase">Extra Samples</h3>
-          <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-700 text-slate-200">
-            {samples.length}
-          </span>
-        </div>
+    <div className="mt-4 bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+      {/* Inline Custom Slots Table (only shown when at least 1 custom slot exists) */}
+      {(loading || rows.length > 0) && (
+        <div className="overflow-x-auto">
+          <table data-extra-samples-table="true" className="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[11px] font-extrabold tracking-wide">
+                <th className="py-2.5 px-3 w-12 text-center">#</th>
+                <th className="py-2.5 px-3 w-28">SAMPLING TIME</th>
+                <th className="py-2.5 px-3 w-28">SHIFT / LABEL</th>
+                {allParamNames.map((pName) => (
+                  <th key={pName} className="py-2.5 px-2.5 text-center min-w-[110px]">
+                    {pName}
+                  </th>
+                ))}
+                <th className="py-2.5 px-2.5 text-center min-w-[160px]">NOTES</th>
+                <th className="py-2.5 px-2.5 text-center w-24">STATUS</th>
+                {isAdmin && <th className="py-2.5 px-2.5 text-center w-24">ACTION</th>}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {loading && rows.length === 0 ? (
+                <tr>
+                  <td colSpan={allParamNames.length + 6} className="py-4 text-center text-slate-400">
+                    Loading custom slots...
+                  </td>
+                </tr>
+              ) : (
+                rows.map((row, idx) => (
+                  <tr key={row.localId} className="hover:bg-blue-50/30 transition-colors">
+                    <td className="py-2.5 px-3 text-center text-slate-400 font-semibold">
+                      C{idx + 1}
+                    </td>
 
-        <div className="flex items-center gap-2.5">
-          <label className="flex items-center gap-1.5 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-slate-200">
-            <Calendar className="w-3.5 h-3.5 text-sky-400" />
-            <input
-              type="date"
-              value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
-              className="bg-transparent text-xs text-white focus:outline-none [color-scheme:dark]"
-            />
-          </label>
+                    <td className="py-2.5 px-3">
+                      <div className="inline-flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0" />
+                        {isAdmin ? (
+                          <input
+                            type="time"
+                            value={row.time}
+                            onChange={(e) => updateRowField(row.localId, 'time', e.target.value)}
+                            className="px-2 py-1 text-xs font-mono font-bold bg-slate-50 border border-slate-200 rounded-md text-slate-800 focus:outline-none focus:border-blue-500"
+                          />
+                        ) : (
+                          <span className="px-2 py-0.5 font-mono font-bold bg-slate-100 rounded text-slate-700 inline-flex items-center gap-1">
+                            <Clock className="w-3 h-3 text-slate-400" />
+                            {row.time || '—'}
+                          </span>
+                        )}
+                      </div>
+                    </td>
 
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={openAddForm}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition-colors"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Add Extra Sample
-            </button>
-          )}
+                    <td className="py-2.5 px-3">
+                      {isAdmin ? (
+                        <input
+                          type="text"
+                          value={row.sampleLabel}
+                          onChange={(e) => updateRowField(row.localId, 'sampleLabel', e.target.value)}
+                          placeholder="SHIFT / Label"
+                          className="w-24 px-2 py-1 text-[11px] font-bold uppercase text-blue-700 bg-blue-50/70 border border-blue-200 rounded-md focus:outline-none focus:border-blue-500"
+                        />
+                      ) : (
+                        <span className="px-2 py-0.5 rounded text-[11px] font-bold uppercase bg-blue-50 text-blue-700 border border-blue-200">
+                          {row.sampleLabel}
+                        </span>
+                      )}
+                    </td>
+
+                    {allParamNames.map((pName) => (
+                      <td key={pName} className="py-2.5 px-2 text-center">
+                        <input
+                          type="text"
+                          disabled={!isAdmin}
+                          value={getParamValue(row, pName)}
+                          onChange={(e) => updateRowParam(row.localId, pName, e.target.value)}
+                          placeholder="—"
+                          className={`w-full max-w-[115px] mx-auto px-2.5 py-1.5 text-center text-xs font-semibold rounded-md border focus:outline-none ${
+                            !isAdmin
+                              ? 'bg-slate-50 border-slate-200 text-slate-700 cursor-not-allowed'
+                              : 'bg-white border-slate-300 text-slate-900 focus:border-blue-500 focus:ring-1 focus:ring-blue-100'
+                          }`}
+                        />
+                      </td>
+                    ))}
+
+                    <td className="py-2.5 px-2 text-center">
+                      <input
+                        type="text"
+                        disabled={!isAdmin}
+                        value={row.notes}
+                        onChange={(e) => updateRowField(row.localId, 'notes', e.target.value)}
+                        placeholder={isAdmin ? 'Reason / note...' : '—'}
+                        className={`w-full min-w-[140px] px-2.5 py-1.5 text-center text-xs rounded-md border focus:outline-none ${
+                          !isAdmin
+                            ? 'bg-slate-50 border-slate-200 text-slate-600 cursor-not-allowed'
+                            : 'bg-white border-slate-300 text-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-100'
+                        }`}
+                      />
+                    </td>
+
+                    <td className="py-2.5 px-2 text-center">
+                      {row._id && !row.isDirty ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold">
+                          <CheckCircle2 className="w-3 h-3" /> Saved
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-bold">
+                          Pending
+                        </span>
+                      )}
+                    </td>
+
+                    {isAdmin && (
+                      <td className="py-2.5 px-2 text-center">
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={savingRowId === row.localId}
+                            onClick={() => handleSaveRow(row)}
+                            title="Save custom slot"
+                            className="p-1.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50 cursor-pointer"
+                          >
+                            <Save className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteRow(row)}
+                            title="Delete custom slot"
+                            className="p-1.5 rounded-md text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    )}
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
-      </div>
+      )}
 
       {/* Feedback Banner */}
       {feedback && (
         <div
-          className={`px-4 py-2 text-xs font-medium flex items-center justify-between border-b ${
+          className={`px-4 py-1.5 text-xs font-medium border-t ${
             feedback.type === 'error'
               ? 'bg-red-50 text-red-700 border-red-200'
               : 'bg-emerald-50 text-emerald-700 border-emerald-200'
           }`}
         >
-          <span>{feedback.text}</span>
-          <button type="button" onClick={() => setFeedback(null)} className="opacity-70 hover:opacity-100">
-            <X className="w-3.5 h-3.5" />
-          </button>
+          {feedback.text}
         </div>
       )}
 
-      {/* Add / Edit Inline Form */}
-      {isAdmin && showForm && (
-        <form onSubmit={handleSave} className="p-4 bg-blue-50/40 border-b border-slate-200 space-y-3">
-          <div className="flex items-center justify-between">
-            <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wide">
-              {form.id ? 'Edit Extra Sample' : 'New Extra Sample'}
-            </h4>
-            <button
-              type="button"
-              onClick={() => setShowForm(false)}
-              className="text-slate-400 hover:text-slate-700"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
+      {/* Compact Footer Bar matching LSA Bagging "+ Add Custom Slot" */}
+      <div className="px-4 py-2.5 bg-slate-50/70 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <div className="text-xs text-slate-500">
+          Showing <span className="font-bold text-slate-800">{rows.length}</span> custom sampling {rows.length === 1 ? 'slot' : 'slots'} for <span className="font-semibold text-slate-700">{selectedDate}</span>.
+        </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="sm:col-span-2">
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                Sample Name / Label *
-              </label>
-              <input
-                type="text"
-                value={form.sampleLabel}
-                onChange={(e) => setForm((p) => ({ ...p, sampleLabel: e.target.value }))}
-                placeholder="e.g. Grab Sample 1, TK 111, Re-test"
-                className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                Time (Optional)
-              </label>
-              <input
-                type="time"
-                value={form.time}
-                onChange={(e) => setForm((p) => ({ ...p, time: e.target.value }))}
-                className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <label className="text-[11px] font-semibold text-slate-600">Parameters & Values</label>
-              <button
-                type="button"
-                onClick={addParamRow}
-                className="text-[11px] font-semibold text-blue-600 hover:text-blue-800 inline-flex items-center gap-1"
-              >
-                <Plus className="w-3 h-3" /> Add Parameter
-              </button>
-            </div>
-            {form.parameters.map((param, idx) => (
-              <div key={idx} className="grid grid-cols-12 gap-2 items-center">
-                <input
-                  type="text"
-                  value={param.name}
-                  onChange={(e) => updateParamRow(idx, 'name', e.target.value)}
-                  placeholder="Parameter (e.g. pH, NaCl)"
-                  className="col-span-5 px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-                <input
-                  type="text"
-                  value={param.value}
-                  onChange={(e) => updateParamRow(idx, 'value', e.target.value)}
-                  placeholder="Value"
-                  className="col-span-3 px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-                <input
-                  type="text"
-                  value={param.unit}
-                  onChange={(e) => updateParamRow(idx, 'unit', e.target.value)}
-                  placeholder="Unit (%, ppm)"
-                  className="col-span-3 px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-                <button
-                  type="button"
-                  onClick={() => removeParamRow(idx)}
-                  className="col-span-1 flex justify-center text-slate-400 hover:text-red-600"
-                  title="Remove row"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            ))}
-          </div>
-
-          <div>
-            <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-              Notes / Reason (Optional)
-            </label>
+        {isAdmin && (
+          <div className="flex items-center gap-2">
             <input
-              type="text"
-              value={form.notes}
-              onChange={(e) => setForm((p) => ({ ...p, notes: e.target.value }))}
-              placeholder="Reason / observation..."
-              className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              type="time"
+              value={customTime}
+              onChange={(e) => setCustomTime(e.target.value)}
+              className="px-2.5 py-1.5 text-xs font-mono bg-white border border-slate-300 rounded-lg text-slate-700 focus:outline-none focus:border-blue-500 shadow-2xs"
+              aria-label="Custom slot time"
             />
-          </div>
-
-          <div className="flex justify-end gap-2 pt-1">
             <button
               type="button"
-              onClick={() => setShowForm(false)}
-              className="px-3 py-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-300 rounded-lg hover:bg-slate-50"
+              onClick={handleAddCustomSlot}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-blue-700 bg-white border border-blue-200 hover:bg-blue-50 rounded-lg shadow-2xs transition-colors cursor-pointer"
             >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg disabled:opacity-60"
-            >
-              <Save className="w-3.5 h-3.5" />
-              {saving ? 'Saving...' : form.id ? 'Update Sample' : 'Save Sample'}
+              <Plus className="w-3.5 h-3.5" />
+              Add Custom Slot
             </button>
           </div>
-        </form>
-      )}
-
-      {/* Samples Table */}
-      <div className="overflow-x-auto">
-        {loading ? (
-          <div className="p-5 text-center text-xs text-slate-500">Loading extra samples...</div>
-        ) : samples.length === 0 ? (
-          <div className="p-5 text-center text-xs text-slate-400">
-            No extra samples recorded for <span className="font-semibold text-slate-600">{selectedDate}</span>.
-          </div>
-        ) : (
-          <table className="w-full text-xs text-left">
-            <thead className="bg-slate-100 text-slate-600 uppercase text-[11px] font-bold border-b border-slate-200">
-              <tr>
-                <th className="px-3 py-2 w-10 text-center">#</th>
-                <th className="px-3 py-2">Sample</th>
-                <th className="px-3 py-2 w-24">Time</th>
-                <th className="px-3 py-2">Parameters & Values</th>
-                <th className="px-3 py-2">Notes</th>
-                <th className="px-3 py-2 w-28">Entered By</th>
-                {isAdmin && <th className="px-3 py-2 w-20 text-center">Actions</th>}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {samples.map((s, idx) => (
-                <tr key={s._id} className="hover:bg-slate-50">
-                  <td className="px-3 py-2 text-center text-slate-400 font-semibold">{idx + 1}</td>
-                  <td className="px-3 py-2 font-semibold text-slate-800">{s.sampleLabel}</td>
-                  <td className="px-3 py-2 text-slate-600">
-                    {s.time ? (
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="w-3 h-3 text-slate-400" />
-                        {s.time}
-                      </span>
-                    ) : (
-                      '—'
-                    )}
-                  </td>
-                  <td className="px-3 py-2">
-                    {Array.isArray(s.parameters) && s.parameters.length > 0 ? (
-                      <div className="flex flex-wrap gap-1.5">
-                        {s.parameters.map((p, pIdx) => (
-                          <span
-                            key={pIdx}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-700 font-medium"
-                          >
-                            <span className="text-slate-500">{p.name}:</span>
-                            <span className="font-bold text-slate-900">{p.value || '—'}</span>
-                            {p.unit && <span className="text-slate-500 text-[10px]">{p.unit}</span>}
-                          </span>
-                        ))}
-                      </div>
-                    ) : (
-                      <span className="text-slate-400">—</span>
-                    )}
-                  </td>
-                  <td className="px-3 py-2 text-slate-600">{s.notes || '—'}</td>
-                  <td className="px-3 py-2 text-slate-500">{s.enteredBy || '—'}</td>
-                  {isAdmin && (
-                    <td className="px-3 py-2 text-center">
-                      <div className="inline-flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => openEditForm(s)}
-                          className="p-1 rounded hover:bg-blue-100 text-blue-600"
-                          title="Edit"
-                        >
-                          <Pencil className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(s._id)}
-                          className="p-1 rounded hover:bg-red-100 text-red-600"
-                          title="Delete"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
         )}
       </div>
-    </section>
+    </div>
   );
 };
 

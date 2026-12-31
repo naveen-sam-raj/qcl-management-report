@@ -25,17 +25,14 @@ import {
   Lock,
 } from 'lucide-react';
 
-// Default initial readings with empty measurement fields (visual order 06:30 - 11:30)
-const DEFAULT_READINGS = [
-  { id: 't0630', time: '06:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '', notes: '' },
-  { id: 't0730', time: '07:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '', notes: '' },
-  { id: 't0830', time: '08:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '', notes: '' },
-  { id: 't0930', time: '09:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '', notes: '' },
-  { id: 't1030', time: '10:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '', notes: '' },
-  { id: 't1130', time: '11:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '', notes: '' },
-];
+// Default initial readings with empty measurement fields (full day 06:30 -> 05:30, 24 hourly slots)
+const DEFAULT_HOURS = Array.from({ length: 24 }, (_, i) => (i + 6) % 24);
+const DEFAULT_READINGS = DEFAULT_HOURS.map((h) => {
+  const hh = String(h).padStart(2, '0');
+  return { id: `t${hh}30`, time: `${hh}:30`, exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '', notes: '' };
+});
 
-const SLOTS = ['t0630', 't0730', 't0830', 't0930', 't1030', 't1130'];
+const SLOTS = DEFAULT_READINGS.map((r) => r.id);
 const NUMERIC_FIELDS = ['exCao', 'fnh3', 'cnh3', 'tnh3', 'nahco3'];
 const ALL_FIELDS = ['exCao', 'fnh3', 'cnh3', 'tnh3', 'nahco3', 'notes'];
 

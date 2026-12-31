@@ -14,23 +14,13 @@ const CANONICAL_PLANT_NAME = 'OFFSITE Plant';
 const CANONICAL_ANALYSIS_TYPE = 'Cooling Water (C.W Water) Analysis';
 const ANALYSIS_TYPES = ['Cooling Water (C.W Water) Analysis', 'Cooling Water Analysis'];
 
-// Day routine slots (6 slots)
-const SLOT_KEYS_CW = ['t07', 't09', 't11', 't13', 't15', 't17'];
+// Day routine slot (Day Once - 1 entry per day)
+const SLOT_KEYS_CW = ['t07'];
 const SLOT_META_CW = {
-  t07: { id: 't07', time: '07:00', label: '07:00' },
-  t09: { id: 't09', time: '09:00', label: '09:00' },
-  t11: { id: 't11', time: '11:00', label: '11:00' },
-  t13: { id: 't13', time: '13:00', label: '13:00' },
-  t15: { id: 't15', time: '15:00', label: '15:00' },
-  t17: { id: 't17', time: '17:00', label: '17:00' },
+  t07: { id: 't07', time: '07:00', label: 'Day (07:00)' },
 };
 const TIME_TO_SLOT_CW = {
   '07:00': 't07',
-  '09:00': 't09',
-  '11:00': 't11',
-  '13:00': 't13',
-  '15:00': 't15',
-  '17:00': 't17',
 };
 
 // 200# shift slots (2 slots)
@@ -55,11 +45,6 @@ const emptyRow200 = { ph: '', frc: '', opo4: '', cl: '', notes: '' };
 
 const DEFAULT_READINGS_DAY = [
   { id: 't07', time: '07:00', ...emptyRowCW },
-  { id: 't09', time: '09:00', ...emptyRowCW },
-  { id: 't11', time: '11:00', ...emptyRowCW },
-  { id: 't13', time: '13:00', ...emptyRowCW },
-  { id: 't15', time: '15:00', ...emptyRowCW },
-  { id: 't17', time: '17:00', ...emptyRowCW },
 ];
 
 const DEFAULT_READINGS_200 = [

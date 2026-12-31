@@ -34,7 +34,7 @@ const SHIFT_DISPLAY_NAMES = {
   day: 'Day Routine',
 };
 
-const SHIFT_PARAMS = ['loading', 'alk', 'foamheight', 'collapsetime'];
+const SHIFT_PARAMS = ['loading', 'alk', 'foamheight', 'collapsetime', 'density', 'ss', 'chloride', 'hss'];
 const DAY_PARAMS = ['hss', 'density', 'tss'];
 
 router.get('/', async (req, res) => {

@@ -1,6 +1,6 @@
 const { createCO2ShiftAnalysisRouter } = require('./co2AnalysisRouteFactory');
 
-const PARAMETERS = ['fnh3', 'cnh3'];
+const PARAMETERS = ['fnh3', 'cnh3', 'tcl', 'pcl'];
 const SA_SHIFT_DISPLAY_NAMES = { s1: 'I SHIFT', s2: 'II SHIFT', s3: 'III SHIFT' };
 
 function createRouter({ getNow } = {}) {

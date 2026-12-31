@@ -65,7 +65,7 @@ import SOXDrainLiqAnalysisPage from './SOXDrainLiqAnalysisPage';
 import AbsorberDrainLiqAnalysisPage from './AbsorberDrainLiqAnalysisPage';
 import LeanWeeklyAnalysisPage from './LeanWeeklyAnalysisPage';
 
-// 15 ACL Plant analysis options
+// 14 ACL Plant analysis options
 const ACL_ANALYSIS_OPTIONS = [
   'Pure salt analysis',
   'Brine analysis',
@@ -81,7 +81,6 @@ const ACL_ANALYSIS_OPTIONS = [
   'Cacl2',
   'ACL Product',
   'ACL 300#',
-  'Raw salt',
 ];
 
 // 15 SA Plant analysis options
@@ -115,7 +114,7 @@ const OFFSITE_ANALYSIS_OPTIONS = [
   'Vaccum seal water',
   'Sewar Water',
   'cooling water',
-  'cooling water/200#',
+  'Cooling water Control',
 ];
 
 // 14 CO2 Plant analysis options requested by user
@@ -126,14 +125,14 @@ const CO2_ANALYSIS_OPTIONS = [
   'Lean',
   'Rich',
   'Washwater',
-  'P1256',
+  'P1260',
   'Reflux',
   'TK1251',
   'TK1252',
   'DCC DRAIN LIQ',
   'SOX DRAIN LIQ',
   'ABSORBER DRAIN LIQ',
-  'LEAN',
+  'LEAN Weekly Analysis',
 ];
 
 const PLANT_CONFIG = {
@@ -166,28 +165,28 @@ const PLANT_CONFIG = {
     icon: Flame,
   },
   offset: {
-    title: 'OFFSET Plant',
+    title: 'OFFSITE Plant',
     subtitle: 'Offsite Utilities & Facilities Unit',
     options: OFFSITE_ANALYSIS_OPTIONS,
     badge: '11 Analysis Options',
     icon: Globe,
   },
   offsite: {
-    title: 'OFFSET Plant',
+    title: 'OFFSITE Plant',
     subtitle: 'Offsite Utilities & Facilities Unit',
     options: OFFSITE_ANALYSIS_OPTIONS,
     badge: '11 Analysis Options',
     icon: Globe,
   },
   plant_offset: {
-    title: 'OFFSET Plant',
+    title: 'OFFSITE Plant',
     subtitle: 'Offsite Utilities & Facilities Unit',
     options: OFFSITE_ANALYSIS_OPTIONS,
     badge: '11 Analysis Options',
     icon: Globe,
   },
   plant_offsite: {
-    title: 'OFFSET Plant',
+    title: 'OFFSITE Plant',
     subtitle: 'Offsite Utilities & Facilities Unit',
     options: OFFSITE_ANALYSIS_OPTIONS,
     badge: '11 Analysis Options',
@@ -701,7 +700,7 @@ const PlantAnalysisPage = () => {
       decodedOptionName.toLowerCase().includes('cooling water') ||
       decodedOptionName.toLowerCase().includes('c.w water')
     ) {
-      return <CoolingWaterAnalysisPage plantId={id || 'offset'} is200={decodedOptionName.includes('200')} />;
+      return <CoolingWaterAnalysisPage plantId={id || 'offset'} is200={decodedOptionName.includes('200') || decodedOptionName.toLowerCase().includes('control')} />;
     }
 
     // ── Distiller Waste / Distiller Waste Water (OFFSET Plant) → dedicated full-featured module ──
@@ -810,8 +809,13 @@ const PlantAnalysisPage = () => {
       return <WashwaterAnalysisPage plantId={id || 'co2'} />;
     }
 
-    // ── P1256 Analysis (CO2 Plant ONLY) → dedicated full-featured module ──
+    // ── P1260 (formerly P1256) Analysis (CO2 Plant ONLY) → dedicated full-featured module ──
     if (
+      decodedOptionName.toLowerCase() === 'p1260' ||
+      decodedOptionName.toLowerCase() === 'p-1260' ||
+      decodedOptionName.toLowerCase() === 'p 1260' ||
+      decodedOptionName.toLowerCase() === 'p1260 cyclone' ||
+      decodedOptionName.toLowerCase().includes('p1260') ||
       decodedOptionName.toLowerCase() === 'p1256' ||
       decodedOptionName.toLowerCase() === 'p-1256' ||
       decodedOptionName.toLowerCase() === 'p 1256' ||

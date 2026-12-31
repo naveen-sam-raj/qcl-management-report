@@ -36,7 +36,7 @@ const RECOVERY_LIMIT = SA_GAS_CONC_LIMITS.recoveryGas; // 75%–85%
 const BOTTOM_LIMIT = SA_GAS_CONC_LIMITS.bottomGas;     // 80%–90%
 const CLEANING_LIMIT = SA_GAS_CONC_LIMITS.cleaningGas; // 9%–11%
 
-const NUMERIC_FIELDS = ['recoveryCo2Con', 'cleaningGas', 'bottomGas'];
+const NUMERIC_FIELDS = ['recoveryCo2Con', 'cleaningGas', 'middleGas', 'bottomGas'];
 
 /**
  * Determines which shift a time slot belongs to:
@@ -79,8 +79,8 @@ const formatDateDisplay = (isoDate) => {
 };
 
 const DEFAULT_ROWS_TEMPLATE = (todayDate) => [
-  { id: `gc-1-${Date.now()}`, date: todayDate, time: '08:00', seal: 'OK', recoveryCo2Con: '', cleaningGas: '', bottomGas: '' },
-  { id: `gc-2-${Date.now()}`, date: '',        time: '12:00', seal: 'OK', recoveryCo2Con: '', cleaningGas: '', bottomGas: '' },
+  { id: `gc-1-${Date.now()}`, date: todayDate, time: '08:00', seal: 'OK', recoveryCo2Con: '', cleaningGas: '', middleGas: '', bottomGas: '' },
+  { id: `gc-2-${Date.now()}`, date: '',        time: '12:00', seal: 'OK', recoveryCo2Con: '', cleaningGas: '', middleGas: '', bottomGas: '' },
 ];
 
 const GasConcAnalysisPage = ({ plantId = 'sa' }) => {
@@ -313,6 +313,7 @@ const GasConcAnalysisPage = ({ plantId = 'sa' }) => {
       seal: 'OK',
       recoveryCo2Con: '',
       cleaningGas: '',
+      middleGas: '',
       bottomGas: '',
     };
 
@@ -413,6 +414,7 @@ const GasConcAnalysisPage = ({ plantId = 'sa' }) => {
             cr.seal !== er.seal ||
             cr.recoveryCo2Con !== er.recoveryCo2Con ||
             cr.cleaningGas !== er.cleaningGas ||
+            (cr.middleGas || '') !== (er.middleGas || '') ||
             cr.bottomGas !== er.bottomGas ||
             (cr.notes || '') !== (er.notes || '') ||
             cr.time !== er.time ||
@@ -448,9 +450,10 @@ const GasConcAnalysisPage = ({ plantId = 'sa' }) => {
       targetRows.every((r) => {
         const recEmpty = r.recoveryCo2Con === '' || r.recoveryCo2Con === null || r.recoveryCo2Con === undefined;
         const clnEmpty = r.cleaningGas === '' || r.cleaningGas === null || r.cleaningGas === undefined;
+        const midEmpty = r.middleGas === '' || r.middleGas === null || r.middleGas === undefined;
         const botEmpty = r.bottomGas === '' || r.bottomGas === null || r.bottomGas === undefined;
         const notesEmpty = !r.notes || String(r.notes).trim() === '';
-        return recEmpty && clnEmpty && botEmpty && notesEmpty;
+        return recEmpty && clnEmpty && midEmpty && botEmpty && notesEmpty;
       });
 
     if (isShiftEmpty) {
@@ -498,6 +501,7 @@ const GasConcAnalysisPage = ({ plantId = 'sa' }) => {
           seal: r.seal || 'NOT OK',
           recoveryCo2Con: r.recoveryCo2Con,
           cleaningGas: r.cleaningGas,
+          middleGas: r.middleGas || '',
           bottomGas: r.bottomGas,
           notes: r.notes || '',
         })),
@@ -744,11 +748,15 @@ const GasConcAnalysisPage = ({ plantId = 'sa' }) => {
                   <div className="font-extrabold text-blue-300">RECOVERY CO2 CON</div>
                   <div className="text-[10px] text-slate-300 font-normal">Conc. (Recovery Gas) [75%–85%]</div>
                 </th>
-                <th className="py-2.5 px-3 w-[18%] text-center border-r border-slate-800">
+                <th className="py-2.5 px-3 w-[14%] text-center border-r border-slate-800">
                   <div className="font-extrabold text-cyan-300">CLEANING GAS</div>
                   <div className="text-[10px] text-slate-300 font-normal">Conc. (Cleaning Gas) [9%–11%]</div>
                 </th>
-                <th className="py-2.5 px-3 w-[18%] text-center border-r border-slate-800">
+                <th className="py-2.5 px-3 w-[14%] text-center border-r border-slate-800">
+                  <div className="font-extrabold text-emerald-300">MIDDLE GAS</div>
+                  <div className="text-[10px] text-slate-300 font-normal">Conc. (Middle Gas)</div>
+                </th>
+                <th className="py-2.5 px-3 w-[14%] text-center border-r border-slate-800">
                   <div className="font-extrabold text-indigo-300">BOTTOM GAS</div>
                   <div className="text-[10px] text-slate-300 font-normal">Conc. (Bottom Gas) [80%–90%]</div>
                 </th>
@@ -1007,6 +1015,36 @@ const GasConcAnalysisPage = ({ plantId = 'sa' }) => {
                           </div>
                         );
                       })()}
+                    </td>
+
+                    {/* 5b. MIDDLE GAS */}
+                    <td className="py-2 px-2.5 border-r border-slate-200/80 align-top text-center">
+                      <div className="flex flex-col items-center gap-1 w-full">
+                        <input
+                          id={`gas-conc-input-${r.id}-middleGas`}
+                          type="text"
+                          inputMode="decimal"
+                          disabled={disabled}
+                          value={r.middleGas ?? ''}
+                          onChange={(e) => handleCellChange(r.id, 'middleGas', e.target.value)}
+                          placeholder="0.00"
+                          className={`w-full px-2 py-1 text-xs font-bold text-center rounded border transition focus:outline-none disabled:bg-slate-100 disabled:cursor-not-allowed ${
+                            errors[`${r.id}_middleGas`]
+                              ? 'border-red-400 bg-red-50 text-red-700'
+                              : 'bg-white border-slate-300 text-slate-800 hover:border-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100'
+                          }`}
+                        />
+                        {editedFields?.[r.id]?.middleGas && (
+                          <span className="text-[9px] font-extrabold text-amber-700 bg-amber-100 border border-amber-300 px-1 py-0.2 rounded">
+                            EDITED
+                          </span>
+                        )}
+                        {errors[`${r.id}_middleGas`] && (
+                          <div className="text-[10px] text-red-500 font-bold text-center mt-0.5">
+                            {errors[`${r.id}_middleGas`]}
+                          </div>
+                        )}
+                      </div>
                     </td>
 
                     {/* 6. BOTTOM GAS */}

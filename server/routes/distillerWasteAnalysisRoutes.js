@@ -15,37 +15,27 @@ const CANONICAL_ANALYSIS_TYPE = 'Distiller Waste Analysis';
 const ANALYSIS_TYPES = ['Distiller Waste Analysis'];
 const CANONICAL_UNIT = 'Distiller waste';
 
-const SLOT_KEYS = ['t0630', 't0730', 't0830', 't0930', 't1030', 't1130'];
+// Full 24 hourly slots: 06:30 -> 05:30 next morning
+const DEFAULT_HOURS = Array.from({ length: 24 }, (_, i) => (i + 6) % 24);
+const SLOT_KEYS = DEFAULT_HOURS.map((h) => `t${String(h).padStart(2, '0')}30`);
 
-const SLOT_META = {
-  t0630: { id: 't0630', time: '06:30', label: '06:30' },
-  t0730: { id: 't0730', time: '07:30', label: '07:30' },
-  t0830: { id: 't0830', time: '08:30', label: '08:30' },
-  t0930: { id: 't0930', time: '09:30', label: '09:30' },
-  t1030: { id: 't1030', time: '10:30', label: '10:30' },
-  t1130: { id: 't1130', time: '11:30', label: '11:30' },
-};
-
-const TIME_TO_SLOT = {
-  '06:30': 't0630',
-  '07:30': 't0730',
-  '08:30': 't0830',
-  '09:30': 't0930',
-  '10:30': 't1030',
-  '11:30': 't1130',
-};
+const SLOT_META = {};
+const TIME_TO_SLOT = {};
+DEFAULT_HOURS.forEach((h) => {
+  const hh = String(h).padStart(2, '0');
+  const key = `t${hh}30`;
+  const time = `${hh}:30`;
+  SLOT_META[key] = { id: key, time, label: time };
+  TIME_TO_SLOT[time] = key;
+});
 
 const NUMERIC_FIELDS = ['exCao', 'fnh3', 'cnh3', 'tnh3', 'nahco3'];
 const PARAM_FIELDS = ['exCao', 'fnh3', 'cnh3', 'tnh3', 'nahco3', 'notes'];
 
-const DEFAULT_READINGS_TEMPLATE = [
-  { id: 't0630', time: '06:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '', notes: '' },
-  { id: 't0730', time: '07:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '', notes: '' },
-  { id: 't0830', time: '08:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '', notes: '' },
-  { id: 't0930', time: '09:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '', notes: '' },
-  { id: 't1030', time: '10:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '', notes: '' },
-  { id: 't1130', time: '11:30', exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '', notes: '' },
-];
+const DEFAULT_READINGS_TEMPLATE = DEFAULT_HOURS.map((h) => {
+  const hh = String(h).padStart(2, '0');
+  return { id: `t${hh}30`, time: `${hh}:30`, exCao: '', fnh3: '', cnh3: '', tnh3: '', nahco3: '', notes: '' };
+});
 
 function getSlotKey(row) {
   if (!row || typeof row !== 'object') return null;

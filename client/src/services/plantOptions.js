@@ -15,7 +15,6 @@ export const ACL_ANALYSIS_OPTIONS = [
   'Cacl2',
   'ACL Product',
   'ACL 300#',
-  'Raw salt',
 ];
 
 export const SA_ANALYSIS_OPTIONS = [
@@ -47,7 +46,7 @@ export const OFFSITE_ANALYSIS_OPTIONS = [
   'Vaccum seal water',
   'Sewar Water',
   'cooling water',
-  'cooling water/200#',
+  'Cooling water Control',
 ];
 
 export const CO2_ANALYSIS_OPTIONS = [
@@ -57,14 +56,14 @@ export const CO2_ANALYSIS_OPTIONS = [
   'Lean',
   'Rich',
   'Washwater',
-  'P1256 Cyclone',
+  'P1260 Cyclone',
   'Reflux',
   'TK1251',
   'TK1252',
   'DCC DRAIN LIQ',
   'SOX DRAIN LIQ',
   'ABSORBER DRAIN LIQ',
-  'LEAN',
+  'LEAN Weekly Analysis',
 ];
 
 export const ALL_PLANTS_CONFIG = [
@@ -88,7 +87,7 @@ export const ALL_PLANTS_CONFIG = [
   },
   {
     id: 'offset',
-    name: 'OFFSET Plant',
+    name: 'OFFSITE Plant',
     subtitle: 'Offsite Utilities & Facilities Unit',
     options: OFFSITE_ANALYSIS_OPTIONS,
     badge: '12 Options',

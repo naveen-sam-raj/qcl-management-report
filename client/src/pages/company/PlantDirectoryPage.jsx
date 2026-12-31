@@ -24,7 +24,7 @@ const TFL_PLANTS = [
   },
   {
     id: 'offset',
-    name: 'OFFSET Plant',
+    name: 'OFFSITE Plant',
     icon: Globe,
     description: 'Offsite Utilities & Facilities',
     badge: '12 Options',
