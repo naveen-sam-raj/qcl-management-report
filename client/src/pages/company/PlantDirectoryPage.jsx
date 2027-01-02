@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Factory, Flame, Globe, Gauge, ArrowRight } from 'lucide-react';
 import LicenseInfoCard from '../../components/common/LicenseInfoCard';
 import { useToast } from '../../components/common/Toast';
+import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 
 import OverallExcelReportModal from '../../components/common/OverallExcelReportModal';
@@ -40,10 +41,13 @@ const TFL_PLANTS = [
 
 const PlantDirectoryPage = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [showExcelModal, setShowExcelModal] = useState(false);
 
+  const basePath = user?.role === 'user' ? '/portal' : '/admin/tfl';
+
   const handlePlantSelect = (plantId) => {
-    navigate(`/admin/tfl/plants/${plantId}`);
+    navigate(`${basePath}/plants/${plantId}`);
   };
 
   return (

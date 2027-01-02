@@ -47,6 +47,10 @@ const userSchema = new mongoose.Schema(
       ref: 'Plant',
       default: null,
     },
+    accessAllPlants: {
+      type: Boolean,
+      default: false,
+    },
     status: {
       type: String,
       enum: ['active', 'disabled'],

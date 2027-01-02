@@ -510,7 +510,12 @@ const UserManagementPage = () => {
                       </span>
                     </td>
                     <td className="px-6 py-4">
-                      {u.plant ? (
+                      {u.accessAllPlants ? (
+                        <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded text-[11px]">
+                          <Factory className="w-3 h-3 text-emerald-600" />
+                          All Plants
+                        </span>
+                      ) : u.plant ? (
                         <span className="inline-flex items-center gap-1 font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded text-[11px]">
                           <Factory className="w-3 h-3 text-blue-600" />
                           {u.plant?.name || (typeof u.plant === 'string' ? (plants.find((p) => (p._id || p.id) === u.plant)?.name || u.plant) : 'Unassigned')}
@@ -563,7 +568,7 @@ const UserManagementPage = () => {
                               username: u.username || '',
                               email: u.email || '',
                               mobile: u.mobile || '',
-                              plantId: u.plant?._id || u.plant || '',
+                              plantId: u.accessAllPlants ? 'all' : (u.plant?._id || u.plant || ''),
                               role: u.role,
                               status: u.status,
                             });
@@ -712,6 +717,7 @@ const UserManagementPage = () => {
                 className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
               >
                 <option value="">-- No Plant (General User) --</option>
+                <option value="all">All Plants (All 4 Units)</option>
                 {plants.map((p) => (
                   <option key={p._id || p.id} value={p._id || p.id}>
                     {p.name}
@@ -839,6 +845,7 @@ const UserManagementPage = () => {
                 className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
               >
                 <option value="">-- No Plant --</option>
+                <option value="all">All Plants (All 4 Units)</option>
                 {plants.map((p) => (
                   <option key={p._id || p.id} value={p._id || p.id}>
                     {p.name}

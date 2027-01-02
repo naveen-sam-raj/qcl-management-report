@@ -47,6 +47,7 @@ import DMWaterAnalysisPage from './DMWaterAnalysisPage';
 import CaCl2AnalysisPage from './CaCl2AnalysisPage';
 import ACLPlantReportsPage from './ACLPlantReportsPage';
 import PlantAnalyticsGraphPage from './PlantAnalyticsGraphPage';
+import PlantDirectoryPage from './PlantDirectoryPage';
 import TK204AnalysisPage from './TK204AnalysisPage';
 import TK209AnalysisPage from './TK209AnalysisPage';
 import TK204TK209AnalysisPage from './TK204TK209AnalysisPage';
@@ -241,9 +242,11 @@ const PlantAnalysisPage = () => {
     ? 'co2'
     : 'acl';
 
-  // Strict Plant Isolation: Normal operators can ONLY access their assigned plant
+  // Strict Plant Isolation: Normal operators can ONLY access their assigned plant (unless accessAllPlants is true)
+  const canAccessAllPlants = user?.role !== 'user' || Boolean(user?.accessAllPlants);
+
   React.useEffect(() => {
-    if (user?.role === 'user') {
+    if (user?.role === 'user' && !user?.accessAllPlants) {
       const currentParamId = (id || '').toLowerCase();
       if (!currentParamId) return; // At /portal root, defaults to user's plant
       const isAllowed =
@@ -258,6 +261,11 @@ const PlantAnalysisPage = () => {
       }
     }
   }, [user, id, optionName, navigate, userAssignedPlantId]);
+
+  // All-Plants view-only user at /portal or /portal/plants → show all 4 plant cards
+  if (user?.role === 'user' && user?.accessAllPlants && !id && !optionName) {
+    return <PlantDirectoryPage />;
+  }
 
   const effectivePlantId = (id || (user?.role === 'user' ? userAssignedPlantId : 'acl')).toLowerCase();
   const plantKey = effectivePlantId.replace('plant_', '');
@@ -964,7 +972,7 @@ const PlantAnalysisPage = () => {
       {/* Header bar with Plant Name and Reports button */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white px-5 py-4 rounded-xl border border-slate-200/80 shadow-xs">
         <div className="flex items-center gap-3">
-          {user?.role !== 'user' && (
+          {canAccessAllPlants && (
             <button
               onClick={() => navigate(`${basePath}/plants`)}
               className="p-2 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 hover:text-slate-900 transition flex items-center justify-center shadow-xs"

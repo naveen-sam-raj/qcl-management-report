@@ -241,10 +241,11 @@ const createUser = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Username is already taken.' });
     }
 
-    // 4. Resilient Plant Resolution
+    // 4. Resilient Plant Resolution (supports 'all' for All Plants access)
     let plantDoc = null;
     let verifiedPlantId = null;
-    if (plantId) {
+    const isAllPlants = String(plantId || '').trim().toLowerCase() === 'all';
+    if (plantId && !isAllPlants) {
       plantDoc = await resolvePlantDoc(plantId);
       if (!plantDoc) {
         return res.status(400).json({
@@ -336,6 +337,7 @@ const createUser = async (req, res) => {
       company: targetCompanyId,
       companyAdmin: targetCompanyAdmin ? (targetCompanyAdmin._id || targetCompanyAdmin.id) : null,
       plant: verifiedPlantId,
+      accessAllPlants: isAllPlants,
       status: status || 'active',
     };
     if (cleanEmail) {
@@ -482,11 +484,16 @@ const updateUser = async (req, res) => {
     if (mobile !== undefined) updates.mobile = mobile ? String(mobile).trim() : '';
 
     if (plantId !== undefined) {
-      if (plantId) {
+      if (String(plantId || '').trim().toLowerCase() === 'all') {
+        updates.plant = null;
+        updates.accessAllPlants = true;
+      } else if (plantId) {
         const plantDoc = await resolvePlantDoc(plantId);
         updates.plant = plantDoc ? plantDoc._id : null;
+        updates.accessAllPlants = false;
       } else {
         updates.plant = null;
+        updates.accessAllPlants = false;
       }
     }
 

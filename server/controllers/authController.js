@@ -202,6 +202,7 @@ const login = async (req, res) => {
         status: user.status,
         company: user.company,
         plant: user.plant,
+        accessAllPlants: Boolean(user.accessAllPlants),
         lastLogin: user.lastLogin,
         maxUsers: user.maxUsers !== undefined && user.maxUsers !== null ? user.maxUsers : 10,
         licenseFrom: user.licenseFrom,
